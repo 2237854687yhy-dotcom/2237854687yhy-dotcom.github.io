@@ -1,28 +1,31 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="zh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rieselfilm – 1D Navier-Stokes</title>
-<meta name="claude:search" content="Interaktive Simulation eines laminaren Flüssigkeitsfilms (Rieselfilm), der an einer geneigten Wand herabläuft. Die instationäre eindimensionale Navier-Stokes-Gleichung wird mit Finite-Differenzen (explizit oder Crank-Nicolson) gelöst und mit der Nusselt-Lösung verglichen. Schieberegler für Neigung, Gravitation, Dichte, Viskosität und Filmdicke oder Volumenstrom; animiertes Geschwindigkeitsprofil, Wandschema, Kennzahlen und Gleichungen mit eingesetzten Werten.">
+<meta name="claude:search" content="Interaktive Simulation eines laminaren Flüssigkeitsfilms (Rieselfilm, 降膜), der an einer geneigten Wand herabläuft, auf Chinesisch, Deutsch und Englisch. Die instationäre eindimensionale Navier-Stokes-Gleichung wird mit Finite-Differenzen (explizit oder Crank-Nicolson) gelöst und mit der Nusselt-Lösung verglichen. Schieberegler und Fluid-Vorlagen mit eigener Farbe; animiertes Geschwindigkeitsprofil, Wandschema, Kennzahlen und Gleichungen mit eingesetzten Werten.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#111,#e8e8e6);--mute:light-dark(#666,#9a9a96);--line:light-dark(#d8d8d4,#3a3a38);--red:light-dark(#c62828,#ff6b5b);--wall:light-dark(#8a8a86,#77776f);--film:light-dark(#cfe3f5,#23415c);--film2:light-dark(#2b6cb0,#7fb6ea);--chip:light-dark(#f3f3f1,#222220)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 KaTeX_Main,"Latin Modern Roman","CMU Serif",Georgia,serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 KaTeX_Main,"Latin Modern Roman","CMU Serif",Georgia,"Songti SC","Noto Serif SC",serif;overflow-x:clip}
 main{max-width:1240px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.08;font-weight:400;margin:6px 0 6px}
 h2{font-size:22px;font-weight:400;margin:34px 0 10px;border-top:1px solid var(--ink);padding-top:10px}
 p{max-width:72ch;margin:6px 0}
 .lead{color:var(--mute)}
+.langs{display:flex;gap:2px}.langs button{min-height:36px;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 6px;color:var(--mute)}
+.langs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:16px}
 @media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
 figure{margin:0}
 figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 svg{display:block;width:100%;font-family:inherit}
 #schema{max-height:440px}
-#prof,#conv{height:340px}
+#prof{height:340px}
 #conv{height:240px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0}
 button,select{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:3px;cursor:pointer}
@@ -39,63 +42,64 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .kz span{display:block;font-size:14px;color:var(--mute)}
 .kz b{font-weight:400;font-size:22px;color:var(--red);font-variant-numeric:tabular-nums}
 .chip{display:inline-block;background:var(--chip);padding:4px 10px;border-radius:3px;font-size:15px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--film);border:1px solid var(--film2);vertical-align:-2px;margin-right:6px}
 .eq{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
 .eq>div{overflow-x:auto;padding:6px 0}
 .eq h3{font-size:16px;font-weight:400;color:var(--mute);margin:12px 0 0}
 .katex{font-size:1.08em}
 .note{font-size:14px;color:var(--mute)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1>Rieselfilm an einer geneigten Wand</h1>
-<p class="lead">Instationäre 1D-Navier-Stokes-Gleichung für das Geschwindigkeitsprofil <i>u</i>(<i>y</i>,<i>t</i>) quer zur Wand, numerisch gelöst und mit der Nusselt-Lösung verglichen. Der Film startet aus der Ruhe; jede Parameteränderung startet die Rechnung neu.</p>
+<header><h1 data-t="title"></h1><span class="langs" id="langs"><button data-l="zh">中文</button><button data-l="de">DE</button><button data-l="en">EN</button></span></header>
+<p class="lead" data-t="lead"></p>
 
 <div class="top">
 <figure>
-<svg id="schema" viewBox="0 0 400 380" role="img" aria-label="Schema der geneigten Wand mit Flüssigkeitsfilm"></svg>
-<figcaption>Schema: Wand mit Film (Dicke stark überhöht), Geschwindigkeitspfeile des aktuellen numerischen Profils, Tracer-Teilchen und Zerlegung von <i>g</i>.</figcaption>
+<svg id="schema" viewBox="0 0 400 380" role="img"></svg>
+<figcaption data-t="capSchema"></figcaption>
 </figure>
 <figure>
-<svg id="prof" role="img" aria-label="Geschwindigkeitsprofil"></svg>
-<figcaption><span style="color:var(--red)">● numerisch (Gitterpunkte)</span> &nbsp;· · exakte instationäre Lösung &nbsp;– – Nusselt (stationär)</figcaption>
+<svg id="prof" role="img"></svg>
+<figcaption><span style="color:var(--red)" data-t="legNum"></span> &nbsp;· · <span data-t="legEx"></span> &nbsp;– – <span data-t="legNu"></span></figcaption>
 </figure>
 </div>
 
 <div class="bar">
-<button id="run" class="on">Pause</button>
-<button id="restart">Neu starten</button>
-<span class="seg" id="scheme"><button data-v="cn" class="on">Crank–Nicolson</button><button data-v="ex">explizit (FTCS)</button></span>
-<span class="seg" id="mode"><button data-v="h" class="on">Vorgabe: Filmdicke h</button><button data-v="q">Vorgabe: Volumenstrom q</button></span>
-<select id="preset" aria-label="Fluid-Vorlage"><option value="">Fluid wählen …</option><option value="1000,1.0">Wasser 20 °C</option><option value="1260,1410">Glycerin 20 °C</option><option value="870,80">Motoröl ~40 °C</option><option value="1420,10000">Honig</option><option value="791,1.2">Ethanol</option></select>
+<button id="run" class="on"></button>
+<button id="restart" data-t="restart"></button>
+<span class="seg" id="scheme"><button data-v="cn" class="on">Crank–Nicolson</button><button data-v="ex" data-t="explicit"></button></span>
+<span class="seg" id="mode"><button data-v="h" class="on" data-t="modeH"></button><button data-v="q" data-t="modeQ"></button></span>
+<select id="preset"></select>
+<span class="chip"><span class="sw"></span><span id="fluidName"></span></span>
 <span class="chip" id="time"></span>
 </div>
 
 <div class="ctl">
-<label id="Lh">Filmdicke h <b id="vh"></b><input id="h" type="range" min="0" max="1000" value="500"></label>
-<label id="Lq" class="dis">Volumenstrom je Breite q <b id="vq"></b><input id="q" type="range" min="0" max="1000" value="500"></label>
-<label>Neigungswinkel β <b id="vb"></b><input id="b" type="range" min="1" max="90" value="60"></label>
-<label>Gravitation g <b id="vg"></b><input id="g" type="range" min="10" max="2500" value="981"></label>
-<label>Dichte ρ <b id="vr"></b><input id="r" type="range" min="500" max="2000" value="1000"></label>
-<label>dyn. Viskosität μ <b id="vm"></b><input id="m" type="range" min="0" max="1000" value="250"></label>
-<label>Gitterpunkte N <b id="vn"></b><input id="n" type="range" min="4" max="80" value="20"></label>
-<label>Zeitschritt Δτ = νΔt/h² <b id="vdt"></b><input id="dt" type="range" min="0" max="1000" value="500"></label>
+<label id="Lh"><span data-t="sH"></span> <b id="vh"></b><input id="h" type="range" min="0" max="1000" value="500"></label>
+<label id="Lq" class="dis"><span data-t="sQ"></span> <b id="vq"></b><input id="q" type="range" min="0" max="1000" value="500"></label>
+<label><span data-t="sB"></span> <b id="vb"></b><input id="b" type="range" min="1" max="90" value="60"></label>
+<label><span data-t="sG"></span> <b id="vg"></b><input id="g" type="range" min="10" max="2500" value="981"></label>
+<label><span data-t="sR"></span> <b id="vr"></b><input id="r" type="range" min="500" max="2000" value="1000"></label>
+<label><span data-t="sM"></span> <b id="vm"></b><input id="m" type="range" min="0" max="1000" value="250"></label>
+<label><span data-t="sN"></span> <b id="vn"></b><input id="n" type="range" min="4" max="80" value="20"></label>
+<label><span data-t="sDt"></span> <b id="vdt"></b><input id="dt" type="range" min="0" max="1000" value="500"></label>
 </div>
 
-<h2>Kennzahlen</h2>
+<h2 data-t="hKz"></h2>
 <div class="kz" id="kz"></div>
 <p style="margin-top:10px"><span class="chip" id="regime"></span></p>
 
-<h2>Konvergenz zur Nusselt-Lösung</h2>
+<h2 data-t="hConv"></h2>
 <figure>
-<svg id="conv" role="img" aria-label="Fehler über der Zeit"></svg>
-<figcaption><span style="color:var(--red)">—</span> max|u<sub>num</sub> − u<sub>Nusselt</sub>| / u<sub>s</sub> &nbsp;· · max|u<sub>num</sub> − u<sub>exakt</sub>(t)| / u<sub>s</sub> &nbsp;– – Theorie ≈ (32/π³)·e<sup>−π²τ/4</sup> (langsamste Eigenmode)</figcaption>
+<svg id="conv" role="img"></svg>
+<figcaption><span style="color:var(--red)">—</span> max|u<sub>num</sub> − u<sub>Nusselt</sub>| / u<sub>s</sub> &nbsp;· · max|u<sub>num</sub> − u<sub>exakt</sub>(t)| / u<sub>s</sub> &nbsp;– – <span data-t="legTh"></span> ≈ (32/π³)·e<sup>−π²τ/4</sup></figcaption>
 </figure>
 
-<h2>Gleichungen mit eingesetzten Werten</h2>
+<h2 data-t="hEq"></h2>
 <div class="eq" id="eq"></div>
-<p class="note" style="margin-top:14px">Annahmen: voll ausgebildeter, ebener, laminarer Film (∂/∂x = 0, v = 0), konstante Stoffwerte, Umgebungsdruck an der freien Oberfläche (∂p/∂x = 0), keine Oberflächenwellen. Die Kontinuitätsgleichung ist dann identisch erfüllt; von Navier-Stokes bleibt nur die x-Komponente. Die Wellen- und Turbulenzgrenzen sind Richtwerte.</p>
+<p class="note" style="margin-top:14px" data-t="note"></p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
@@ -103,7 +107,78 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 {
 const $=i=>document.getElementById(i);
 const NS='http://www.w3.org/2000/svg';
-const S={mode:'h',scheme:'cn',run:true};
+const S={mode:'h',scheme:'cn',run:true,fluid:'water'};
+// --- texts [zh, de, en] ---
+const TX={
+ title:['斜壁降膜流动','Rieselfilm an einer geneigten Wand','Falling film on an inclined wall'],
+ lead:['一维非稳态 Navier-Stokes 方程求解垂直于壁面的速度剖面 u(y,t)，用有限差分数值求解，并与 Nusselt 解对比。液膜从静止开始；每次改变参数都会重新计算。',
+  'Instationäre 1D-Navier-Stokes-Gleichung für das Geschwindigkeitsprofil u(y,t) quer zur Wand, numerisch gelöst und mit der Nusselt-Lösung verglichen. Der Film startet aus der Ruhe; jede Parameteränderung startet die Rechnung neu.',
+  'Transient 1D Navier-Stokes equation for the velocity profile u(y,t) across the wall, solved numerically and compared with the Nusselt solution. The film starts from rest; every parameter change restarts the run.'],
+ capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。液膜颜色随流体变化，粒子速度按真实表面速度（对数）缩放。',
+  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Filmfarbe je Fluid; Teilchen laufen (logarithmisch skaliert) so schnell wie die echte Oberflächengeschwindigkeit.',
+  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Film colour per fluid; tracers move with the real surface velocity (log-scaled).'],
+ legNum:['● 数值解（网格点）','● numerisch (Gitterpunkte)','● numerical (grid points)'],
+ legEx:['精确非稳态解','exakte instationäre Lösung','exact transient solution'],
+ legNu:['Nusselt 解（稳态）','Nusselt (stationär)','Nusselt (steady)'],
+ legTh:['理论值（最慢特征模态）','Theorie (langsamste Eigenmode)','theory (slowest eigenmode)'],
+ pause:['暂停','Pause','Pause'],go:['继续','Weiter','Resume'],restart:['重新开始','Neu starten','Restart'],
+ explicit:['显式 (FTCS)','explizit (FTCS)','explicit (FTCS)'],
+ modeH:['给定：膜厚 h','Vorgabe: Filmdicke h','Input: film thickness h'],modeQ:['给定：体积流量 q','Vorgabe: Volumenstrom q','Input: volume flow q'],
+ sH:['膜厚 h','Filmdicke h','Film thickness h'],sQ:['单位宽度体积流量 q','Volumenstrom je Breite q','Volume flow per width q'],
+ sB:['倾角 β','Neigungswinkel β','Inclination β'],sG:['重力加速度 g','Gravitation g','Gravity g'],sR:['密度 ρ','Dichte ρ','Density ρ'],
+ sM:['动力黏度 μ','dyn. Viskosität μ','Dynamic viscosity μ'],sN:['网格点数 N','Gitterpunkte N','Grid points N'],sDt:['时间步长 Δτ = νΔt/h²','Zeitschritt Δτ = νΔt/h²','Time step Δτ = νΔt/h²'],
+ stab:['稳定性限制','Stabilität','stability'],
+ hKz:['特征数','Kennzahlen','Key figures'],hConv:['收敛到 Nusselt 解','Konvergenz zur Nusselt-Lösung','Convergence to the Nusselt solution'],hEq:['代入当前数值的方程','Gleichungen mit eingesetzten Werten','Equations with live values'],
+ note:['假设：充分发展、平面、层流液膜（∂/∂x = 0, v = 0），物性恒定，自由表面为环境压力（∂p/∂x = 0），不考虑表面波。此时连续方程自动满足，Navier-Stokes 方程只剩 x 分量。波动和湍流的界限为参考值。',
+  'Annahmen: voll ausgebildeter, ebener, laminarer Film (∂/∂x = 0, v = 0), konstante Stoffwerte, Umgebungsdruck an der freien Oberfläche (∂p/∂x = 0), keine Oberflächenwellen. Die Kontinuitätsgleichung ist dann identisch erfüllt; von Navier-Stokes bleibt nur die x-Komponente. Die Wellen- und Turbulenzgrenzen sind Richtwerte.',
+  'Assumptions: fully developed, plane, laminar film (∂/∂x = 0, v = 0), constant properties, ambient pressure at the free surface (∂p/∂x = 0), no surface waves. Continuity is then satisfied identically; only the x-component of Navier-Stokes remains. Wave and turbulence limits are guide values.'],
+ kH:['膜厚 h','Filmdicke h','Film thickness h'],kQ:['体积流量 q','Volumenstrom q','Volume flow q'],kG:['质量流量 Γ = ρq','Massenstrom Γ = ρq','Mass flow Γ = ρq'],
+ kUs:['表面速度 u_s','Oberflächengeschw. u_s','Surface velocity u_s'],kUb:['平均速度 ū','mittlere Geschw. ū','Mean velocity ū'],kTw:['壁面切应力 τ_w','Wandschubspannung τ_w','Wall shear stress τ_w'],
+ kNu:['运动黏度 ν','kin. Viskosität ν','Kinematic viscosity ν'],kT:['黏性时间 t_ν = h²/ν','viskose Zeit t_ν = h²/ν','Viscous time t_ν = h²/ν'],
+ r1:['Re_Γ < 20：光滑层流液膜，Nusselt 模型适用','Re_Γ < 20: glatter laminarer Film – Nusselt-Modell gut','Re_Γ < 20: smooth laminar film – Nusselt model fits'],
+ r2:['20 < Re_Γ < 1600：波动层流，真实液膜会起波，模型为理想化','20 < Re_Γ < 1600: laminar-wellig – reale Filme bilden Wellen, Modell idealisiert','20 < Re_Γ < 1600: wavy laminar – real films form waves, model idealised'],
+ r3:['Re_Γ > 1600：湍流，一维层流模型不再适用','Re_Γ > 1600: turbulent – 1D-laminares Modell nicht mehr gültig','Re_Γ > 1600: turbulent – 1D laminar model no longer valid'],
+ time:['偏离 Nusselt 解','Abweichung zu Nusselt','deviation from Nusselt'],
+ exag:['膜厚已放大：h = ','Filmdicke überhöht: h = ','Thickness exaggerated: h = '],
+ e1:['x 方向动量方程（简化的 Navier-Stokes）','x-Impuls (Navier-Stokes, reduziert)','x-momentum (reduced Navier-Stokes)'],
+ e2:['边界条件和初始条件','Rand- und Anfangsbedingungen','Boundary and initial conditions'],
+ e3:['Nusselt 解（稳态）','Nusselt-Lösung (stationär)','Nusselt solution (steady)'],
+ e4:['平均速度和体积流量','Mittelwert und Volumenstrom','Mean velocity and volume flow'],
+ e5:['由 q 求膜厚','Filmdicke aus q','Film thickness from q'],
+ e6:['壁面切应力和雷诺数','Wandschubspannung und Reynoldszahl','Wall shear stress and Reynolds number'],
+ e7:['精确非稳态解（从静止起动）','Exakte instationäre Lösung (Anlauf aus der Ruhe)','Exact transient solution (start from rest)'],
+ e8cn:['离散：Crank–Nicolson（隐式，追赶法）','Diskretisierung: Crank–Nicolson (implizit, Thomas-Algorithmus)','Discretisation: Crank–Nicolson (implicit, Thomas algorithm)'],
+ e8ex:['离散：显式 FTCS，r ≤ 1/2 时稳定','Diskretisierung: explizit (FTCS), stabil für r ≤ 1/2','Discretisation: explicit (FTCS), stable for r ≤ 1/2'],
+ pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
+ aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
+ aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
+};
+// fluids: rho, mu [Pa s], hue/sat/light (light theme), names
+const FL={
+ water:[1000,1.0e-3,205,75,84,'水（20 °C）','Wasser (20 °C)','Water (20 °C)'],
+ ethanol:[791,1.2e-3,170,45,88,'乙醇','Ethanol','Ethanol'],
+ glycerin:[1260,1.41,55,30,90,'甘油（20 °C）','Glycerin (20 °C)','Glycerol (20 °C)'],
+ oil:[870,0.08,42,85,66,'机油（约 40 °C）','Motoröl (~40 °C)','Engine oil (~40 °C)'],
+ honey:[1420,10,32,92,52,'蜂蜜','Honig','Honey']
+};
+let LANG=new URLSearchParams(location.search).get('lang');
+if(!['zh','de','en'].includes(LANG)){try{LANG=localStorage.filmLang}catch(e){}}
+if(!['zh','de','en'].includes(LANG))LANG='zh';
+const LI=()=>['zh','de','en'].indexOf(LANG);
+const t=k=>TX[k][LI()];
+if(window.top!==window)$('langs').style.display='none'; // inside the lab: its own switch drives us
+function setLang(l){if(!['zh','de','en'].includes(l))return;LANG=l;try{localStorage.filmLang=l}catch(e){}paintText();labels()}
+addEventListener('message',e=>{if(e.data&&e.data.labLang)setLang(e.data.labLang)});
+$('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setLang(b.dataset.l)});
+function paintText(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+  $('run').textContent=t(S.run?'pause':'go');
+  $('langs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG));
+  $('schema').setAttribute('aria-label',t('aSchema'));$('prof').setAttribute('aria-label',t('aProf'));$('conv').setAttribute('aria-label',t('aConv'));
+  $('preset').setAttribute('aria-label',t('pick'));
+  $('preset').innerHTML=`<option value="">${t('pick')}</option>`+Object.keys(FL).map(k=>`<option value="${k}">${FL[k][5+LI()]}</option>`).join('');
+}
 // --- slider mappings ---
 const lg=(a,b)=>v=>a*Math.pow(b/a,v/1000), ilg=(a,b)=>x=>1000*Math.log(x/a)/Math.log(b/a);
 const mapH=lg(5e-5,5e-3), imapH=ilg(5e-5,5e-3);   // m
@@ -117,8 +192,18 @@ function sig(x,d=3){if(!isFinite(x))return'–';if(x===0)return'0';const e=Math.
 function sup(e){return String(e).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(c)]||'⁻').join('')}
 function tx(x,d=3){if(!isFinite(x))return'\\infty';if(x===0)return'0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return(+x.toPrecision(d)).toString().replace('.','{,}');const m=+(x/10**e).toPrecision(d);return m.toString().replace('.','{,}')+'\\cdot10^{'+e+'}'}
 const R=(x,d)=>'\\textcolor{#d32f2f}{'+tx(x,d)+'}';
-function unit(x,u){ // pick SI prefix
-  const P=[[1,''],[1e-3,'m'],[1e-6,'µ']];for(const[f,p]of P)if(Math.abs(x)>=f*0.999||f===1e-6)return sig(x/f)+' '+p+u;}
+function unit(x,u){const P=[[1,''],[1e-3,'m'],[1e-6,'µ']];for(const[f,p]of P)if(Math.abs(x)>=f*0.999||f===1e-6)return sig(x/f)+' '+p+u;}
+
+// --- fluid colour: preset colour, or from viscosity (thin = blue, thick = amber) ---
+function fluidColour(){
+  let hu,sa,li;
+  if(S.fluid){[,,hu,sa,li]=FL[S.fluid]}
+  else{const k=Math.max(0,Math.min(1,(Math.log10(P.mu)+3.5)/4.5));hu=205-170*k;sa=70+20*k;li=85-30*k}
+  const rs=document.documentElement.style;
+  rs.setProperty('--film',`light-dark(hsl(${hu} ${sa}% ${li}%),hsl(${hu} ${sa*0.6}% ${Math.max(18,li-55)}%))`);
+  rs.setProperty('--film2',`light-dark(hsl(${hu} ${Math.min(95,sa+10)}% ${Math.max(22,li-50)}%),hsl(${hu} ${sa}% ${Math.min(80,li-5)}%))`);
+  $('fluidName').textContent=S.fluid?FL[S.fluid][5+LI()]:t('custom');
+}
 
 // --- parameters ---
 let P={};
@@ -129,18 +214,16 @@ function params(){
   if(S.mode==='h'){h=mapH(+$('h').value);q=G*h**3/(3*nu)}else{q=mapQ(+$('q').value);h=Math.cbrt(3*nu*q/G)}
   const us=G*h*h/(2*nu), ub=G*h*h/(3*nu);
   P={beta,g,rho,mu,nu,G,h,q,us,ub,tw:rho*G*h,Re:q/nu,tnu:h*h/nu,N:+$('n').value,dtau:mapDt(+$('dt').value)};
-  // keep the inactive slider in sync
   if(S.mode==='h')$('q').value=Math.max(0,Math.min(1000,Math.round(imapQ(q))));else $('h').value=Math.max(0,Math.min(1000,Math.round(imapH(h))));
 }
 
 // --- solver: dimensionless U=u/(G h²/ν), η=y/h, τ=νt/h²:  U_τ = U_ηη + 1, U(0)=0, U_η(1)=0 ---
 let U,tau,hist,dtEff,rr,a,b,c,d;
 function reset(){
-  params();
+  params();fluidColour();
   const N=P.N, dy=1/N;
   U=new Float64Array(N+1);tau=0;hist=[];
-  const dtMax=0.5*dy*dy; // FTCS stability limit
-  dtEff=S.scheme==='ex'?Math.min(P.dtau,dtMax*0.999):P.dtau;
+  dtEff=S.scheme==='ex'?Math.min(P.dtau,0.5*dy*dy*0.999):P.dtau;
   rr=dtEff/(dy*dy);
   a=new Float64Array(N+1);b=new Float64Array(N+1);c=new Float64Array(N+1);d=new Float64Array(N+1);
   record();labels();
@@ -151,7 +234,7 @@ function step(){
     const V=U.slice();
     for(let i=1;i<N;i++)V[i]=U[i]+r*(U[i-1]-2*U[i]+U[i+1])+dt;
     V[N]=U[N]+r*(2*U[N-1]-2*U[N])+dt;U=V;
-  }else{ // Crank–Nicolson, Thomas algorithm on unknowns 1..N, ghost node at N (Neumann)
+  }else{ // Crank–Nicolson, Thomas algorithm on unknowns 1..N, ghost node U_{N+1}=U_{N-1}
     for(let i=1;i<=N;i++){
       const lo=i===N?2:1, up=i===N?0:1;
       a[i]=-r/2*lo; b[i]=1+r; c[i]=-r/2*up;
@@ -163,11 +246,7 @@ function step(){
   tau+=dt;
 }
 const UN=e=>e-e*e/2;
-function Uex(e,t){ // exact transient series
-  let s=UN(e);
-  for(let n=1;n<5000;n++){const l=(2*n-1)*Math.PI/2,ex=Math.exp(-l*l*t)/(l*l*l);if(ex<1e-17)break;s-=2*Math.sin(l*e)*ex}
-  return s;
-}
+function Uex(e,tt){let s=UN(e);for(let n=1;n<5000;n++){const l=(2*n-1)*Math.PI/2,ex=Math.exp(-l*l*tt)/(l*l*l);if(ex<1e-17)break;s-=2*Math.sin(l*e)*ex}return s}
 function record(){
   const N=P.N;let e1=0,e2=0;
   for(let i=0;i<=N;i++){const e=i/N;e1=Math.max(e1,Math.abs(U[i]-UN(e)));e2=Math.max(e2,Math.abs(U[i]-Uex(e,tau)))}
@@ -176,55 +255,48 @@ function record(){
 const Uat=e=>{const N=P.N,x=e*N,i=Math.min(N-1,Math.floor(x)),f=x-i;return U[i]*(1-f)+U[i+1]*f};
 
 // --- drawing helpers ---
-function el(t,at,p){const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);if(p)p.appendChild(e);return e}
+function el(tg,at,p){const e=document.createElementNS(NS,tg);for(const k in at)e.setAttribute(k,at[k]);if(p)p.appendChild(e);return e}
 function txt(p,x,y,s,at={}){const e=el('text',Object.assign({x,y,fill:'currentColor','font-size':13},at),p);e.textContent=s;return e}
 function nice(x){const e=10**Math.floor(Math.log10(x)),m=x/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+function arrow(p,a,b,col,dash){
+  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<1)return;const ux=dx/l,uy=dy/l,s=Math.min(7,l*.4);
+  el('line',{x1:a[0],y1:a[1],x2:b[0]-ux*s*.8,y2:b[1]-uy*s*.8,stroke:col,'stroke-width':1.4,'stroke-dasharray':dash?'4 3':''},p);
+  el('polygon',{points:`${b} ${b[0]-ux*s-uy*s*.45},${b[1]-uy*s+ux*s*.45} ${b[0]-ux*s+uy*s*.45},${b[1]-uy*s-ux*s*.45}`,fill:col},p);
+}
 
 // Schema
 const sch=$('schema');let tracers=[];
-for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random()});
+for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1.2+Math.random()*1.4});
 function drawSchema(dtReal){
   sch.innerHTML='';
   const be=P.beta,L=300,H=48,dx=Math.cos(be),dy=Math.sin(be),nx=Math.sin(be),ny=-Math.cos(be);
   const C=[190,190],A=[C[0]-dx*L/2,C[1]-dy*L/2],B=[A[0]+dx*L,A[1]+dy*L];
   const pt=(s,e)=>[A[0]+dx*s*L+nx*e*H,A[1]+dy*s*L+ny*e*H];
   const g=el('g',{style:'color:var(--ink)'},sch);
-  // ground + angle
   el('line',{x1:B[0],y1:B[1],x2:B[0]-150,y2:B[1],stroke:'var(--wall)','stroke-width':1.2,'stroke-dasharray':'4 3'},g);
   const Ra=46,p1=[B[0]-Ra,B[1]],p2=[B[0]-Ra*dx,B[1]-Ra*dy];
   el('path',{d:`M${p1}A${Ra},${Ra} 0 0 1 ${p2}`,fill:'none',stroke:'currentColor'},g);
   const am=Math.PI+be/2;txt(g,B[0]+(Ra+12)*Math.cos(am)-4,B[1]+(Ra+12)*Math.sin(am)+4,'β');
-  // wall hatching
   for(let k=0;k<=30;k++){const s=k/30,q=pt(s,0);el('line',{x1:q[0],y1:q[1],x2:q[0]-nx*12-dx*8,y2:q[1]-ny*12-dy*8,stroke:'var(--wall)'},g)}
-  // film
   const f=[pt(0,0),pt(1,0),pt(1,1),pt(0,1)];
   el('polygon',{points:f.join(' '),fill:'var(--film)'},g);
-  // free surface + wall
-  el('line',{x1:f[3][0],y1:f[3][1],x2:f[2][0],y2:f[2][1],stroke:'var(--film2)','stroke-width':1.5},g);
+  el('line',{x1:f[3][0],y1:f[3][1],x2:f[2][0],y2:f[2][1],stroke:'var(--film2)','stroke-width':1.8},g);
   el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:'currentColor','stroke-width':2.5},g);
-  // tracers
-  const v=0.12; // fraction of wall length per second at surface velocity
-  for(const t of tracers){if(dtReal&&S.run)t.s=(t.s+v*dtReal*Uat(t.e)/0.5)%1;const q=pt(t.s,t.e);el('circle',{cx:q[0],cy:q[1],r:1.6,fill:'var(--film2)'},g)}
-  // velocity profile arrows at s0
-  const s0=0.2,Lp=0.3*L;const curve=[];
+  // tracers: surface speed in wall lengths per second, log-scaled from the real u_s (1e-4 … 10 m/s → 0.02 … 0.45)
+  const v=0.02+0.43*Math.max(0,Math.min(1,(Math.log10(P.us)+4)/5));
+  for(const tr of tracers){if(dtReal&&S.run)tr.s=(tr.s+v*dtReal*Uat(tr.e)/0.5)%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)'},g)}
+  const s0=0.2,Lp=0.3*L,curve=[];
   for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=Uat(e)/0.5*Lp;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
   el('line',{x1:pt(s0,0)[0],y1:pt(s0,0)[1],x2:pt(s0,1)[0],y2:pt(s0,1)[1],stroke:'var(--ink)'},g);
   for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/0.5*Lp;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
   el('polyline',{points:curve.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.5},g);
-  // axes
   const o=pt(0.72,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
   arrow(g,o,[o[0]+nx*80,o[1]+ny*80],'currentColor');txt(g,o[0]+nx*90-4,o[1]+ny*90+4,'y');
   const hh=pt(0.97,1);txt(g,hh[0]+nx*8,hh[1]+ny*8+4,'h');
-  // gravity
   const G0=[330,30],gl=80;arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');txt(g,G0[0]+6,G0[1]+gl/2,'g');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
   txt(g,gs[0]-6,gs[1]+16,'g sin β',{fill:'var(--red)','font-size':12,'text-anchor':'end'});
-  txt(g,8,370,'Filmdicke überhöht: h = '+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
-}
-function arrow(p,a,b,col,dash){
-  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<1)return;const ux=dx/l,uy=dy/l,s=Math.min(7,l*.4);
-  el('line',{x1:a[0],y1:a[1],x2:b[0]-ux*s*.8,y2:b[1]-uy*s*.8,stroke:col,'stroke-width':1.4,'stroke-dasharray':dash?'4 3':''},p);
-  el('polygon',{points:`${b} ${b[0]-ux*s-uy*s*.45},${b[1]-uy*s+ux*s*.45} ${b[0]-ux*s+uy*s*.45},${b[1]-uy*s-ux*s*.45}`,fill:col},p);
+  txt(g,8,370,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
 }
 
 // Profile chart (physical units)
@@ -235,10 +307,11 @@ function drawProf(){
   const scale=P.G*P.h*P.h/P.nu, umax=nice(P.us*1.05), ymm=P.h*1e3;
   const X=u=>m.l+u/umax*w, Y=e=>m.t+h-e*h;
   const g=el('g',{style:'color:var(--ink)'},pr);
+  el('rect',{x:m.l,y:Y(1),width:w,height:h,fill:'var(--film)',opacity:.35},g);
   for(let k=0;k<=5;k++){const u=umax*k/5;el('line',{x1:X(u),x2:X(u),y1:m.t,y2:m.t+h,stroke:'var(--line)'},g);txt(g,X(u),m.t+h+17,sig(u,3),{'text-anchor':'middle','font-size':12})}
   for(let k=0;k<=4;k++){const e=k/4;el('line',{x1:m.l,x2:m.l+w,y1:Y(e),y2:Y(e),stroke:'var(--line)'},g);txt(g,m.l-6,Y(e)+4,sig(e*ymm,3),{'text-anchor':'end','font-size':12})}
-  txt(g,m.l+w/2,Hh-6,'u in m/s',{'text-anchor':'middle'});
-  txt(g,14,m.t+h/2,'y in mm',{'text-anchor':'middle',transform:`rotate(-90 14 ${m.t+h/2})`});
+  txt(g,m.l+w/2,Hh-6,'u / (m/s)',{'text-anchor':'middle'});
+  txt(g,14,m.t+h/2,'y / mm',{'text-anchor':'middle',transform:`rotate(-90 14 ${m.t+h/2})`});
   el('line',{x1:m.l,x2:m.l,y1:m.t,y2:m.t+h,stroke:'currentColor','stroke-width':2.5},g);
   const pts=f=>{const a=[];for(let k=0;k<=60;k++){const e=k/60;a.push([X(f(e)*scale),Y(e)])}return a.join(' ')};
   el('polyline',{points:pts(UN),fill:'none',stroke:'currentColor','stroke-dasharray':'7 5','stroke-width':1.3},g);
@@ -254,12 +327,12 @@ const cv=$('conv');
 function drawConv(){
   const W=cv.clientWidth,Hh=cv.clientHeight;cv.setAttribute('viewBox',`0 0 ${W} ${Hh}`);cv.innerHTML='';
   const m={l:58,r:16,t:10,b:40},w=W-m.l-m.r,h=Hh-m.t-m.b,T=10,lo=-14,hi=1;
-  const X=t=>m.l+t/T*w,Y=v=>{const l=Math.max(lo,Math.min(hi,Math.log10(Math.max(v,1e-30))));return m.t+(hi-l)/(hi-lo)*h};
+  const X=x=>m.l+x/T*w,Y=v=>{const l=Math.max(lo,Math.min(hi,Math.log10(Math.max(v,1e-30))));return m.t+(hi-l)/(hi-lo)*h};
   const g=el('g',{style:'color:var(--ink)'},cv);
   for(let k=lo+2;k<=0;k+=4){el('line',{x1:m.l,x2:m.l+w,y1:Y(10**k),y2:Y(10**k),stroke:'var(--line)'},g);txt(g,m.l-6,Y(10**k)+4,'10'+sup(k),{'text-anchor':'end','font-size':12})}
-  for(let k=0;k<=T;k++){txt(g,X(k),m.t+h+16,String(k),{'text-anchor':'middle','font-size':12})}
+  for(let k=0;k<=T;k++)txt(g,X(k),m.t+h+16,String(k),{'text-anchor':'middle','font-size':12});
   txt(g,m.l+w/2,Hh-4,'τ = t/t_ν = νt/h²',{'text-anchor':'middle'});
-  const th=[];for(let k=0;k<=60;k++){const t=k/60*T;th.push([X(t),Y(32/Math.PI**3*Math.exp(-(Math.PI**2)*t/4))])}
+  const th=[];for(let k=0;k<=60;k++){const x=k/60*T;th.push([X(x),Y(32/Math.PI**3*Math.exp(-(Math.PI**2)*x/4))])}
   el('polyline',{points:th.join(' '),fill:'none',stroke:'currentColor','stroke-dasharray':'7 5'},g);
   const hs=hist.filter(p=>p[0]<=T);
   el('polyline',{points:hs.map(p=>[X(p[0]),Y(p[2])]).join(' '),fill:'none',stroke:'var(--mute)','stroke-dasharray':'1.5 3','stroke-width':2},g);
@@ -271,26 +344,27 @@ function labels(){
   $('vh').textContent=unit(P.h,'m');$('vq').textContent=sig(P.q)+' m²/s';
   $('vb').textContent=$('b').value+'°';$('vg').textContent=sig(P.g)+' m/s²';
   $('vr').textContent=$('r').value+' kg/m³';$('vm').textContent=sig(P.mu*1e3)+' mPa·s';
-  $('vn').textContent=P.N;$('vdt').textContent=sig(P.dtau)+(S.scheme==='ex'&&P.dtau>dtEff?' → '+sig(dtEff)+' (Stabilität)':'');
+  $('vn').textContent=P.N;$('vdt').textContent=sig(P.dtau)+(S.scheme==='ex'&&P.dtau>dtEff?' → '+sig(dtEff)+' ('+t('stab')+')':'');
   $('Lh').classList.toggle('dis',S.mode!=='h');$('Lq').classList.toggle('dis',S.mode!=='q');
+  $('fluidName').textContent=S.fluid?FL[S.fluid][5+LI()]:t('custom');
   const ReG=4*P.Re;
-  const K=[['Filmdicke h',unit(P.h,'m')],['Volumenstrom q',sig(P.q)+' m²/s'],['Massenstrom Γ = ρq',sig(P.rho*P.q)+' kg/(m·s)'],['Oberflächengeschw. u_s',sig(P.us)+' m/s'],['mittlere Geschw. ū',sig(P.ub)+' m/s'],['Wandschubspannung τ_w',sig(P.tw)+' Pa'],['Re = ūh/ν = q/ν',sig(P.Re)],['Re_Γ = 4Γ/μ',sig(ReG)],['kin. Viskosität ν',sig(P.nu)+' m²/s'],['viskose Zeit t_ν = h²/ν',sig(P.tnu)+' s']];
-  $('kz').innerHTML=K.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
-  $('regime').textContent=ReG<20?'Re_Γ < 20: glatter laminarer Film – Nusselt-Modell gut':ReG<1600?'20 < Re_Γ < 1600: laminar-wellig – reale Filme bilden Wellen, Modell idealisiert':'Re_Γ > 1600: turbulent – 1D-laminares Modell nicht mehr gültig';
+  const K=[[t('kH'),unit(P.h,'m')],[t('kQ'),sig(P.q)+' m²/s'],[t('kG'),sig(P.rho*P.q)+' kg/(m·s)'],[t('kUs'),sig(P.us)+' m/s'],[t('kUb'),sig(P.ub)+' m/s'],[t('kTw'),sig(P.tw)+' Pa'],['Re = ūh/ν = q/ν',sig(P.Re)],['Re_Γ = 4Γ/μ',sig(ReG)],[t('kNu'),sig(P.nu)+' m²/s'],[t('kT'),sig(P.tnu)+' s']];
+  $('kz').innerHTML=K.map(([x,y])=>`<div><span>${x}</span><b>${y}</b></div>`).join('');
+  $('regime').textContent=t(ReG<20?'r1':ReG<1600?'r2':'r3');
   const Gs=P.G,nu=P.nu,h=P.h,N=P.N;
   const E=[
-   ['x-Impuls (Navier-Stokes, reduziert)',`\\rho\\frac{\\partial u}{\\partial t}=\\mu\\frac{\\partial^2u}{\\partial y^2}+\\rho g\\sin\\beta\\;\\Rightarrow\\;\\frac{\\partial u}{\\partial t}=${R(nu)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}\\,\\frac{\\partial^2u}{\\partial y^2}+${R(Gs)}\\,\\tfrac{\\mathrm m}{\\mathrm{s^2}}`],
-   ['Rand- und Anfangsbedingungen',`u(0,t)=0,\\quad \\mu\\left.\\frac{\\partial u}{\\partial y}\\right|_{y=h=${R(h*1e3)}\\,\\mathrm{mm}}=0,\\quad u(y,0)=0`],
-   ['Nusselt-Lösung (stationär)',`u(y)=\\frac{g\\sin\\beta}{\\nu}\\Big(hy-\\frac{y^2}{2}\\Big),\\quad u_s=\\frac{g\\sin\\beta\\,h^2}{2\\nu}=${R(P.us)}\\,\\tfrac{\\mathrm m}{\\mathrm s}`],
-   ['Mittelwert und Volumenstrom',`\\bar u=\\frac{g\\sin\\beta\\,h^2}{3\\nu}=${R(P.ub)}\\,\\tfrac{\\mathrm m}{\\mathrm s},\\quad q=\\bar u h=${R(P.q)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}`],
-   ['Filmdicke aus q',`h=\\Big(\\frac{3\\nu q}{g\\sin\\beta}\\Big)^{1/3}=\\Big(\\frac{3\\cdot${R(nu)}\\cdot${R(P.q)}}{${R(Gs)}}\\Big)^{1/3}=${R(h*1e3)}\\,\\mathrm{mm}`],
-   ['Wandschubspannung und Reynoldszahl',`\\tau_w=\\mu\\left.\\frac{\\partial u}{\\partial y}\\right|_0=\\rho g\\sin\\beta\\,h=${R(P.tw)}\\,\\mathrm{Pa},\\quad Re=\\frac{q}{\\nu}=${R(P.Re)}`],
-   ['Exakte instationäre Lösung (Anlauf aus der Ruhe)',`u=\\frac{g\\sin\\beta\\,h^2}{\\nu}\\Big[\\eta-\\frac{\\eta^2}{2}-2\\sum_{n\\ge1}\\frac{\\sin\\lambda_n\\eta}{\\lambda_n^3}e^{-\\lambda_n^2 t/t_\\nu}\\Big],\\;\\lambda_n=\\tfrac{(2n-1)\\pi}{2},\\;t_\\nu=${R(P.tnu)}\\,\\mathrm s`],
-   [S.scheme==='cn'?'Diskretisierung: Crank–Nicolson (implizit, Thomas-Algorithmus)':'Diskretisierung: explizit (FTCS), stabil für r ≤ 1/2',
+   ['e1',`\\rho\\frac{\\partial u}{\\partial t}=\\mu\\frac{\\partial^2u}{\\partial y^2}+\\rho g\\sin\\beta\\;\\Rightarrow\\;\\frac{\\partial u}{\\partial t}=${R(nu)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}\\,\\frac{\\partial^2u}{\\partial y^2}+${R(Gs)}\\,\\tfrac{\\mathrm m}{\\mathrm{s^2}}`],
+   ['e2',`u(0,t)=0,\\quad \\mu\\left.\\frac{\\partial u}{\\partial y}\\right|_{y=h=${R(h*1e3)}\\,\\mathrm{mm}}=0,\\quad u(y,0)=0`],
+   ['e3',`u(y)=\\frac{g\\sin\\beta}{\\nu}\\Big(hy-\\frac{y^2}{2}\\Big),\\quad u_s=\\frac{g\\sin\\beta\\,h^2}{2\\nu}=${R(P.us)}\\,\\tfrac{\\mathrm m}{\\mathrm s}`],
+   ['e4',`\\bar u=\\frac{g\\sin\\beta\\,h^2}{3\\nu}=${R(P.ub)}\\,\\tfrac{\\mathrm m}{\\mathrm s},\\quad q=\\bar u h=${R(P.q)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}`],
+   ['e5',`h=\\Big(\\frac{3\\nu q}{g\\sin\\beta}\\Big)^{1/3}=\\Big(\\frac{3\\cdot${R(nu)}\\cdot${R(P.q)}}{${R(Gs)}}\\Big)^{1/3}=${R(h*1e3)}\\,\\mathrm{mm}`],
+   ['e6',`\\tau_w=\\mu\\left.\\frac{\\partial u}{\\partial y}\\right|_0=\\rho g\\sin\\beta\\,h=${R(P.tw)}\\,\\mathrm{Pa},\\quad Re=\\frac{q}{\\nu}=${R(P.Re)}`],
+   ['e7',`u=\\frac{g\\sin\\beta\\,h^2}{\\nu}\\Big[\\eta-\\frac{\\eta^2}{2}-2\\sum_{n\\ge1}\\frac{\\sin\\lambda_n\\eta}{\\lambda_n^3}e^{-\\lambda_n^2 t/t_\\nu}\\Big],\\;\\lambda_n=\\tfrac{(2n-1)\\pi}{2},\\;t_\\nu=${R(P.tnu)}\\,\\mathrm s`],
+   [S.scheme==='cn'?'e8cn':'e8ex',
     (S.scheme==='cn'?`\\Big(1+r\\Big)U_i^{n+1}-\\frac r2\\big(U_{i-1}^{n+1}+U_{i+1}^{n+1}\\big)=\\Big(1-r\\Big)U_i^{n}+\\frac r2\\big(U_{i-1}^{n}+U_{i+1}^{n}\\big)+\\Delta\\tau`:`U_i^{n+1}=U_i^n+r\\big(U_{i-1}^n-2U_i^n+U_{i+1}^n\\big)+\\Delta\\tau`)+`,\\quad r=\\frac{\\Delta\\tau}{\\Delta\\eta^2}=${R(rr)},\\;\\Delta\\eta=\\tfrac1{${N}},\\;U_{N+1}=U_{N-1}`]
   ];
-  $('eq').innerHTML=E.map(([h3,t])=>`<div><h3>${h3}</h3><div class="m"></div></div>`).join('');
-  [...$('eq').querySelectorAll('.m')].forEach((d,i)=>{try{katex.render(E[i][1],d,{displayMode:true,throwOnError:false})}catch(e){d.textContent=E[i][1]}});
+  $('eq').innerHTML=E.map(([k])=>`<div><h3>${t(k)}</h3><div class="m"></div></div>`).join('');
+  [...$('eq').querySelectorAll('.m')].forEach((dv,i)=>{try{katex.render(E[i][1],dv,{displayMode:true,throwOnError:false})}catch(e){dv.textContent=E[i][1]}});
 }
 
 // --- loop ---
@@ -300,21 +374,20 @@ function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(S.run&&tau<10){const target=tau+speed*dt;while(tau+dtEff<=target+1e-12)step();record()}
   const e=hist[hist.length-1];
-  $('time').textContent=`t = ${sig(tau*P.tnu)} s  (τ = ${tau.toFixed(2)})  ·  Abweichung zu Nusselt ${sig(e[1],2)}`;
+  $('time').textContent=`t = ${sig(tau*P.tnu)} s  (τ = ${tau.toFixed(2)})  ·  ${t('time')} ${sig(e[1],2)}`;
   drawSchema(S.run?dt:0);drawProf();drawConv();
   requestAnimationFrame(frame);
 }
 // --- events ---
-document.querySelectorAll('.ctl input').forEach(i=>i.addEventListener('input',reset));
+document.querySelectorAll('.ctl input').forEach(i=>i.addEventListener('input',e=>{if(e.target.id==='r'||e.target.id==='m')S.fluid='';reset()}));
 function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));reset()})}
 seg('scheme','scheme');seg('mode','mode');
-$('run').onclick=()=>{S.run=!S.run;$('run').textContent=S.run?'Pause':'Weiter';$('run').classList.toggle('on',S.run)};
+$('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run)};
 $('restart').onclick=reset;
-$('preset').onchange=e=>{if(!e.target.value)return;const[r,m]=e.target.value.split(',').map(Number);$('r').value=r;$('m').value=Math.round(imapM(m*1e-3));e.target.value='';reset()};
+$('preset').onchange=e=>{const k=e.target.value;if(!FL[k])return;$('r').value=FL[k][0];$('m').value=Math.round(imapM(FL[k][1]));S.fluid=k;e.target.value='';reset()};
 window.__sim={get P(){return P},get U(){return U},get tau(){return tau},get hist(){return hist},Uex,reset,step,S};
-reset();requestAnimationFrame(frame);
+paintText();reset();requestAnimationFrame(frame);
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
