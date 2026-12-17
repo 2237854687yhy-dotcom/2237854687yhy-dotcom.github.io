@@ -151,6 +151,7 @@ const TX={
  e8ex:['离散：显式 FTCS，r ≤ 1/2 时稳定','Diskretisierung: explizit (FTCS), stabil für r ≤ 1/2','Discretisation: explicit (FTCS), stable for r ≤ 1/2'],
  pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
  aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
+ moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
 };
 // fluids: rho, mu [Pa s], hue/sat/light (light theme), names
@@ -269,11 +270,16 @@ const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null;
 for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1.2+Math.random()*1.4});
 function drawSchema(dtReal){
   sch.innerHTML='';
-  const be=P.beta,L=300,H=48,dx=Math.cos(be),dy=Math.sin(be),nx=Math.sin(be),ny=-Math.cos(be);
+  const be=P.beta,L=300,H0=48,H=drag&&drag.k==='h'?H0*P.h/drag.hp:H0,dx=Math.cos(be),dy=Math.sin(be),nx=Math.sin(be),ny=-Math.cos(be);
   const C=[190,190],A=[C[0]-dx*L/2,C[1]-dy*L/2],B=[A[0]+dx*L,A[1]+dy*L];
   const pt=(s,e)=>[A[0]+dx*s*L+nx*e*H,A[1]+dy*s*L+ny*e*H];
   const g=el('g',{style:'color:var(--ink)'},sch);
   el('line',{x1:B[0],y1:B[1],x2:B[0]-150,y2:B[1],stroke:'var(--wall)','stroke-width':1.2,'stroke-dasharray':'4 3'},g);
+  // protractor on the path of the β handle (circle about C)
+  const Rp=L/2,cp=(th,r)=>[C[0]-r*Math.cos(th*Math.PI/180),C[1]-r*Math.sin(th*Math.PI/180)];
+  el('path',{d:`M${cp(0,Rp)}A${Rp},${Rp} 0 0 1 ${cp(90,Rp)}`,fill:'none',stroke:'var(--line)','stroke-dasharray':'3 3'},g);
+  for(let th=0;th<=90;th+=5){const big=th%30===0,q1=cp(th,Rp+4),q2=cp(th,Rp+(big?14:th%10?7:10));el('line',{x1:q1[0],y1:q1[1],x2:q2[0],y2:q2[1],stroke:'var(--mute)'},g);
+    if(big&&Math.abs(th-be*180/Math.PI)>9){const q=cp(th,Rp+25);txt(g,q[0],q[1]+4,th+'°',{'text-anchor':'middle','font-size':11,fill:'var(--mute)'})}}
   const Ra=46,p1=[B[0]-Ra,B[1]],p2=[B[0]-Ra*dx,B[1]-Ra*dy];
   el('path',{d:`M${p1}A${Ra},${Ra} 0 0 1 ${p2}`,fill:'none',stroke:'currentColor'},g);
   const am=Math.PI+be/2;txt(g,B[0]+(Ra+12)*Math.cos(am)-4,B[1]+(Ra+12)*Math.sin(am)+4,'β');
@@ -291,14 +297,27 @@ function drawSchema(dtReal){
   for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/0.5*Lp;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
   el('polyline',{points:curve.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.5},g);
   const o=pt(0.55,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
-  arrow(g,o,[o[0]+nx*80,o[1]+ny*80],'currentColor');txt(g,o[0]+nx*90-4,o[1]+ny*90+4,'y');
-  const hh=pt(0.97,1);txt(g,hh[0]+nx*8,hh[1]+ny*8+4,'h');
-  const G0=[270,24],gl=Math.max(22,Math.min(140,80*Math.sqrt(P.g/9.81)));arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');txt(g,G0[0]-8,G0[1]+gl/2,'g',{'text-anchor':'end'});
+  arrow(g,o,[o[0]+nx*66,o[1]+ny*66],'currentColor');txt(g,o[0]+nx*76-4,o[1]+ny*76+4,'y');
+  { // thickness ruler: fixed while the h handle is dragged, rescaled after
+    const pxm=H/P.h,base=pt(1.035,0),step=nice(18/pxm),len=Math.max(H*2,H+30),mm=P.h>=1e-3;
+    el('line',{x1:base[0],y1:base[1],x2:base[0]+nx*len,y2:base[1]+ny*len,stroke:'var(--mute)'},g);
+    for(let k=0;k*step*pxm<=len;k++){const y=k*step*pxm,q=[base[0]+nx*y,base[1]+ny*y],l=7;
+      el('line',{x1:q[0],y1:q[1],x2:q[0]-dx*l,y2:q[1]-dy*l,stroke:'var(--mute)'},g);
+      if(k)txt(g,q[0]+dx*8,q[1]+dy*8+4,String(+(k*step*(mm?1e3:1e6)).toPrecision(3)).replace('.',','),{'font-size':10,fill:'var(--mute)'})}
+    const e=[base[0]+nx*(len+6),base[1]+ny*(len+6)+4];txt(g,e[0],e[1],mm?'mm':'µm',{'font-size':10,fill:'var(--mute)'})}
+  const G0=[300,24],gl=10+5.2*P.g;
+  for(let v=0;v<=25;v+=1){const y=G0[1]+10+5.2*v,big=v%5===0;el('line',{x1:G0[0]-(big?9:5),y1:y,x2:G0[0]-2,y2:y,stroke:'var(--mute)'},g);if(big&&v)txt(g,G0[0]-12,y+4,String(v),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
+  for(const[v,n]of[[1.62,'moon'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+5.2*v;el('line',{x1:G0[0]+2,y1:y,x2:G0[0]+8,y2:y,stroke:'var(--mute)'},g);txt(g,G0[0]+11,y+4,t(n),{'font-size':10,fill:'var(--mute)'})}
+  arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
-  txt(g,Math.max(gs[0],G0[0])+10,gs[1]+4,'g sin β',{fill:'var(--red)','font-size':12});
+  txt(g,Math.min(352,Math.max(gs[0],G0[0])+10),gs[1]+4,'g sin β',{fill:'var(--red)','font-size':12});
   // drag handles (svg coords), drawn last so they sit on top
-  HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,H,gl,G0};
+  HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,H0,gl,G0};
   for(const k of['b','h','g']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
+  const vb=HD.b,vh=HD.h,vg=HD.g,lab={fill:'var(--red)','font-size':12};
+  txt(g,vb[0]-12,vb[1]-10,'β = '+Math.round(be*180/Math.PI)+'°',Object.assign({'text-anchor':'end'},lab));
+  txt(g,vh[0]+nx*16+dx*4,vh[1]+ny*16+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',lab);
+  txt(g,vg[0]-14,vg[1]+20,'g = '+sig(P.g)+' m/s²',Object.assign({'text-anchor':'end'},lab));
   txt(g,8,370,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
 }
 
@@ -390,13 +409,13 @@ seg('scheme','scheme');seg('mode','mode');
 function svgPt(ev){const m=sch.getScreenCTM().inverse();return[m.a*ev.clientX+m.c*ev.clientY+m.e,m.b*ev.clientX+m.d*ev.clientY+m.f]}
 function hit(p){if(!HD)return null;let best=null,bd=18;for(const k of['b','h','g']){const q=HD[k],dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;best=k}}return best}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-sch.addEventListener('pointerdown',ev=>{const k=hit(svgPt(ev));if(!k)return;ev.preventDefault();sch.setPointerCapture(ev.pointerId);drag={k,h0:+$('h').value,q0:+$('q').value,g0:P.g,gl0:HD.gl};sch.style.cursor='grabbing'});
+sch.addEventListener('pointerdown',ev=>{const k=hit(svgPt(ev));if(!k)return;ev.preventDefault();sch.setPointerCapture(ev.pointerId);drag={k,h0:+$('h').value,q0:+$('q').value,hp:P.h};sch.style.cursor='grabbing'});
 sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
   if(!drag){hover=hit(p);sch.style.cursor=hover?'grab':'';return}
   if(drag.k==='b'){const C=HD.C,be=Math.atan2(C[1]-p[1],C[0]-p[0])*180/Math.PI;$('b').value=Math.round(clamp(be,1,90))}
-  else if(drag.k==='h'){const dist=(p[0]-HD.A[0])*HD.nx+(p[1]-HD.A[1])*HD.ny,f=clamp(dist/HD.H,0.15,6);
+  else if(drag.k==='h'){const dist=(p[0]-HD.A[0])*HD.nx+(p[1]-HD.A[1])*HD.ny,f=clamp(dist/HD.H0,0.15,4);
     if(S.mode==='h')$('h').value=Math.round(clamp(drag.h0+Math.log(f)/Math.log(100)*1000,0,1000));else $('q').value=Math.round(clamp(drag.q0+3*Math.log(f)/Math.log(1e6)*1000,0,1000))}
-  else{const len=clamp(p[1]-HD.G0[1],10,160);$('g').value=Math.round(clamp(9.81*(len/80)**2,0.1,25)*100)}
+  else{$('g').value=Math.round(clamp((p[1]-HD.G0[1]-10)/5.2,0.1,25)*100)}
   reset()});
 const endDrag=()=>{drag=null;sch.style.cursor=hover?'grab':''};sch.addEventListener('pointerup',endDrag);sch.addEventListener('pointercancel',endDrag);
 $('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run)};
