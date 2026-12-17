@@ -121,9 +121,9 @@ const TX={
  lead:['一维非稳态 Navier-Stokes 方程求解垂直于壁面的速度剖面 u(y,t)，用有限差分数值求解，并与 Nusselt 解（双壁时为 Poiseuille 解）对比。液膜从静止开始；每次改变参数都会重新计算。',
   'Instationäre 1D-Navier-Stokes-Gleichung für das Geschwindigkeitsprofil u(y,t) quer zur Wand, numerisch gelöst und mit der Nusselt-Lösung (bei zwei Wänden: Poiseuille-Lösung) verglichen. Der Film startet aus der Ruhe; jede Parameteränderung startet die Rechnung neu.',
   'Transient 1D Navier-Stokes equation for the velocity profile u(y,t) across the wall, solved numerically and compared with the Nusselt solution (Poiseuille for two walls). The film starts from rest; every parameter change restarts the run.'],
- capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。拖动红色圆点可直接调节倾角 β、膜厚 h（或流量 q）和重力 g。液膜颜色随流体变化，粒子速度按真实表面速度（对数）缩放。',
-  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Die roten Punkte lassen sich ziehen: Neigung β, Filmdicke h (bzw. q) und g. Filmfarbe je Fluid; Teilchen laufen (logarithmisch skaliert) so schnell wie die echte Oberflächengeschwindigkeit.',
-  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Drag the red dots to set the inclination β, film thickness h (or q) and g. Film colour per fluid; tracers move with the real surface velocity (log-scaled).'],
+ capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。拖动红色圆点可直接调节倾角 β、膜厚 h（或流量 q）和重力 g。液膜颜色随流体变化。粒子和定时释放的染色线按速度箭头的比例尺运动，染色线会被剪切成速度分布的形状。',
+  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Die roten Punkte lassen sich ziehen: Neigung β, Filmdicke h (bzw. q) und g. Filmfarbe je Fluid. Teilchen und regelmäßig gesetzte Farblinien bewegen sich im Maßstab der Geschwindigkeitspfeile; die Farblinien werden zur Form des Profils verschert.',
+  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Drag the red dots to set the inclination β, film thickness h (or q) and g. Film colour per fluid. Tracers and periodically released dye lines move on the arrow scale; the dye lines are sheared into the shape of the profile.'],
  legNum:['● 数值解（网格点）','● numerisch (Gitterpunkte)','● numerical (grid points)'],
  legEx:['精确非稳态解','exakte instationäre Lösung','exact transient solution'],
  legNu:['Nusselt 解（稳态）','Nusselt (stationär)','Nusselt (steady)'],
@@ -247,7 +247,7 @@ let U,tau,hist,dtEff,rr,a,b,c,d;
 function reset(){
   params();fluidColour();
   const N=P.N, dy=1/N;
-  U=new Float64Array(N+1);tau=0;goal=0;hist=[];
+  U=new Float64Array(N+1);tau=0;goal=0;hist=[];if(typeof DYE!=='undefined'){DYE.length=0;dyeT=99}
   dtEff=S.scheme==='ex'?Math.min(P.dtau,0.5*dy*dy*0.999):P.dtau;
   rr=dtEff/(dy*dy);
   a=new Float64Array(N+1);b=new Float64Array(N+1);c=new Float64Array(N+1);d=new Float64Array(N+1);
@@ -293,7 +293,7 @@ function arrow(p,a,b,col,dash){
 }
 
 // Schema
-const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null,scaleRef=null,uRef=null;
+const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null,scaleRef=null,uRef=null,DYE=[],dyeT=99;
 for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1.2+Math.random()*1.4});
 function drawSchema(dtReal){
   sch.innerHTML='';
@@ -320,11 +320,16 @@ function drawSchema(dtReal){
     el('line',{x1:f[3][0],y1:f[3][1],x2:f[2][0],y2:f[2][1],stroke:'currentColor','stroke-width':2.5},g)}
   else el('line',{x1:f[3][0],y1:f[3][1],x2:f[2][0],y2:f[2][1],stroke:'var(--film2)','stroke-width':1.8},g);
   el('line',{x1:A[0],y1:A[1],x2:B[0],y2:B[1],stroke:'currentColor','stroke-width':2.5},g);
-  // tracers: surface speed in wall lengths per second, log-scaled from the real u_s (1e-4 … 10 m/s → 0.02 … 0.45)
-  const v=0.02+0.43*Math.max(0,Math.min(1,(Math.log10(P.us)+4)/5));
-  for(const tr of tracers){if(dtReal&&S.run)tr.s=(tr.s+v*dtReal*Uat(tr.e)/Um())%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)'},g)}
   // velocity arrows on a fixed scale uRef (m/s per Lp px), re-zoomed only when u_s leaves 0.25–1.6·uRef, so β, g, μ … visibly change the arrows
   if(!uRef)uRef=nice(P.us);if(!drag&&(P.us/uRef<0.25||P.us/uRef>1.6))uRef=nice(P.us);
+  // motion on the same scale as the arrows: a point moves 0.2 wall lengths (60 px) per second at u = uRef, times its local u(y)/uRef from the current numerical profile
+  const v=0.2*P.us/uRef,run=dtReal&&S.run,mv=e=>v*dtReal*Uat(e)/Um();
+  for(const tr of tracers){if(run)tr.s=(tr.s+mv(tr.e))%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)',opacity:.55},g)}
+  // dye lines: released straight across the gap every 2.2 s, then sheared by u(y) into the shape of the profile
+  if(run){dyeT+=dtReal;if(dyeT>2.2&&DYE.length<6){dyeT=0;DYE.push(new Float64Array(21).fill(0.03))}
+    for(const ln of DYE)for(let k=0;k<=20;k++)ln[k]+=mv(k/20);
+    for(let i=DYE.length-1;i>=0;i--)if(Math.max(...DYE[i])>1)DYE.splice(i,1)}
+  for(const ln of DYE)el('polyline',{points:[...ln].map((sv,k)=>pt(sv,k/20)).join(' '),fill:'none',stroke:'var(--film2)','stroke-width':2,'stroke-linecap':'round'},g);
   const s0=0.2,Lp=0.3*L,fu=Lp*P.us/uRef,curve=[];
   for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=Uat(e)/Um()*fu;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
   el('line',{x1:pt(s0,0)[0],y1:pt(s0,0)[1],x2:pt(s0,1)[0],y2:pt(s0,1)[1],stroke:'var(--ink)'},g);
