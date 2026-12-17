@@ -157,6 +157,7 @@ const TX={
  pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
  aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
  stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
+ uscale:['速度箭头比例尺','Maßstab der Geschwindigkeitspfeile','Velocity arrow scale'],
  pin:['固定为对比曲线','Als Vergleich merken','Keep for comparison'],unpin:['清除对比','Vergleich löschen','Clear comparison'],
  moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
@@ -273,7 +274,7 @@ function arrow(p,a,b,col,dash){
 }
 
 // Schema
-const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null,scaleRef=null;
+const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null,scaleRef=null,uRef=null;
 for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1.2+Math.random()*1.4});
 function drawSchema(dtReal){
   sch.innerHTML='';
@@ -300,10 +301,12 @@ function drawSchema(dtReal){
   // tracers: surface speed in wall lengths per second, log-scaled from the real u_s (1e-4 … 10 m/s → 0.02 … 0.45)
   const v=0.02+0.43*Math.max(0,Math.min(1,(Math.log10(P.us)+4)/5));
   for(const tr of tracers){if(dtReal&&S.run)tr.s=(tr.s+v*dtReal*Uat(tr.e)/0.5)%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)'},g)}
-  const s0=0.2,Lp=0.3*L,curve=[];
-  for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=Uat(e)/0.5*Lp;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
+  // velocity arrows on a fixed scale uRef (m/s per Lp px), re-zoomed only when u_s leaves 0.25–1.6·uRef, so β, g, μ … visibly change the arrows
+  if(!uRef)uRef=nice(P.us);if(!drag&&(P.us/uRef<0.25||P.us/uRef>1.6))uRef=nice(P.us);
+  const s0=0.2,Lp=0.3*L,fu=Lp*P.us/uRef,curve=[];
+  for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=Uat(e)/0.5*fu;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
   el('line',{x1:pt(s0,0)[0],y1:pt(s0,0)[1],x2:pt(s0,1)[0],y2:pt(s0,1)[1],stroke:'var(--ink)'},g);
-  for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/0.5*Lp;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
+  for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/0.5*fu;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
   el('polyline',{points:curve.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.5},g);
   const o=pt(0.55,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
   arrow(g,o,[o[0]+nx*66,o[1]+ny*66],'currentColor');txt(g,o[0]+nx*76-4,o[1]+ny*76+4,'y');
@@ -314,12 +317,13 @@ function drawSchema(dtReal){
       el('line',{x1:q[0],y1:q[1],x2:q[0]-dx*l,y2:q[1]-dy*l,stroke:'var(--mute)'},g);
       if(k)txt(g,q[0]+dx*8,q[1]+dy*8+4,String(+(k*step*(mm?1e3:1e6)).toPrecision(3)).replace('.',','),{'font-size':10,fill:'var(--mute)'})}
     const e=[base[0]+nx*(len+6),base[1]+ny*(len+6)+4];txt(g,e[0],e[1],mm?'mm':'µm',{'font-size':10,fill:'var(--mute)'})}
-  const G0=[300,24],gl=10+5.2*P.g;
+  const G0=[330,24],gl=10+5.2*P.g;
   for(let v=0;v<=25;v+=1){const y=G0[1]+10+5.2*v,big=v%5===0;el('line',{x1:G0[0]-(big?9:5),y1:y,x2:G0[0]-2,y2:y,stroke:'var(--mute)'},g);if(big&&v)txt(g,G0[0]-12,y+4,String(v),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
-  for(const[v,n]of[[1.62,'moon'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+5.2*v;el('line',{x1:G0[0]+2,y1:y,x2:G0[0]+8,y2:y,stroke:'var(--mute)'},g);txt(g,G0[0]+11,y+4,t(n),{'font-size':10,fill:'var(--mute)'})}
+  for(const[v,n]of[[1.62,'moon'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+5.2*v;txt(g,G0[0]-32,y+4,t(n),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
   arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
-  txt(g,Math.min(352,Math.max(gs[0],G0[0])+10),gs[1]+4,'g sin β',{fill:'var(--red)','font-size':12});
+  { // label beside the dashed component, on its upper-right side, kept inside the frame
+    const f=0.6*gl*dy,lx=Math.min(352,G0[0]+dx*f+nx*14),ly=G0[1]+dy*f+ny*14+4;txt(g,lx,ly,'g sin β',{fill:'var(--red)','font-size':12})}
   // drag handles (svg coords), drawn last so they sit on top
   HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,pxm:48/scaleRef,gl,G0};
   for(const k of['b','h','g']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
@@ -328,6 +332,10 @@ function drawSchema(dtReal){
   txt(g,vh[0]+nx*16+dx*4,vh[1]+ny*16+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',lab);
   txt(g,G0[0],G0[1]-8,'g = '+sig(P.g)+' m/s²',Object.assign({'text-anchor':'middle'},lab));
   txt(g,8,370,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
+  { // arrow scale bar
+    const y=30,x0=8;el('line',{x1:x0,y1:y,x2:x0+Lp,y2:y,stroke:'var(--red)','stroke-width':1.4},g);
+    for(const x of[x0,x0+Lp/2,x0+Lp])el('line',{x1:x,y1:y-4,x2:x,y2:y+4,stroke:'var(--red)'},g);
+    txt(g,x0+Lp/2,y+18,sig(uRef)+' m/s',Object.assign({'text-anchor':'middle'},{fill:'var(--red)','font-size':12}));txt(g,x0,y-8,t('uscale'),{fill:'var(--mute)','font-size':11})}
 }
 
 // Profile chart (physical units)
