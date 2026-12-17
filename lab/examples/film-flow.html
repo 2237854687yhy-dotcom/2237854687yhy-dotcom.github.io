@@ -218,7 +218,7 @@ function drawSchema(dtReal){
   // gravity
   const G0=[330,30],gl=80;arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');txt(g,G0[0]+6,G0[1]+gl/2,'g');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
-  txt(g,gs[0]+8,gs[1]+4,'g sin β',{fill:'var(--red)','font-size':12});
+  txt(g,gs[0]-6,gs[1]+16,'g sin β',{fill:'var(--red)','font-size':12,'text-anchor':'end'});
   txt(g,8,370,'Filmdicke überhöht: h = '+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
 }
 function arrow(p,a,b,col,dash){
