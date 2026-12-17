@@ -38,6 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .ctl label b{font-weight:400;color:var(--red);font-variant-numeric:tabular-nums}
 .ctl input[type=range]{grid-column:1/3;width:100%;height:32px;accent-color:var(--ink)}
 .ctl .dis{opacity:.45}
+.gsel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 10px;font-size:16px}.gsel b{font-weight:400;color:var(--red)}.gsel .seg{grid-column:1/3;flex-wrap:wrap}.gsel .seg button{padding:6px 10px}
 .kz{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 20px;margin:4px 0}
 .kz div{padding:8px 0;border-bottom:1px solid var(--line)}
 .kz span{display:block;font-size:14px;color:var(--mute)}
@@ -85,7 +86,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <label id="Lh"><span data-t="sH"></span> <b id="vh"></b><input id="h" type="range" min="0" max="1000" value="500"></label>
 <label id="Lq" class="dis"><span data-t="sQ"></span> <b id="vq"></b><input id="q" type="range" min="0" max="1000" value="500"></label>
 <label><span data-t="sB"></span> <b id="vb"></b><input id="b" type="range" min="1" max="90" value="60"></label>
-<label><span data-t="sG"></span> <b id="vg"></b><input id="g" type="range" min="10" max="2500" value="981"></label>
+<div class="gsel"><span data-t="sG"></span> <b id="vg"></b><span class="seg" id="gsel"><button data-v="162"></button><button data-v="371"></button><button data-v="981" class="on"></button><button data-v="2479"></button></span><input id="g" type="hidden" value="981"></div>
 <label><span data-t="sR"></span> <b id="vr"></b><input id="r" type="range" min="500" max="2000" value="1000"></label>
 <label><span data-t="sM"></span> <b id="vm"></b><input id="m" type="range" min="0" max="1000" value="250"></label>
 <label><span data-t="sN"></span> <b id="vn"></b><input id="n" type="range" min="4" max="80" value="20"></label>
@@ -121,9 +122,9 @@ const TX={
  lead:['一维非稳态 Navier-Stokes 方程求解垂直于壁面的速度剖面 u(y,t)，用有限差分数值求解，并与 Nusselt 解（双壁时为 Poiseuille 解）对比。液膜从静止开始；每次改变参数都会重新计算。',
   'Instationäre 1D-Navier-Stokes-Gleichung für das Geschwindigkeitsprofil u(y,t) quer zur Wand, numerisch gelöst und mit der Nusselt-Lösung (bei zwei Wänden: Poiseuille-Lösung) verglichen. Der Film startet aus der Ruhe; jede Parameteränderung startet die Rechnung neu.',
   'Transient 1D Navier-Stokes equation for the velocity profile u(y,t) across the wall, solved numerically and compared with the Nusselt solution (Poiseuille for two walls). The film starts from rest; every parameter change restarts the run.'],
- capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。拖动红色圆点可直接调节倾角 β、膜厚 h（或流量 q）和重力 g。液膜颜色随流体变化。粒子和定时释放的染色线按速度箭头的比例尺运动，染色线会被剪切成速度分布的形状。',
-  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Die roten Punkte lassen sich ziehen: Neigung β, Filmdicke h (bzw. q) und g. Filmfarbe je Fluid. Teilchen und regelmäßig gesetzte Farblinien bewegen sich im Maßstab der Geschwindigkeitspfeile; die Farblinien werden zur Form des Profils verschert.',
-  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Drag the red dots to set the inclination β, film thickness h (or q) and g. Film colour per fluid. Tracers and periodically released dye lines move on the arrow scale; the dye lines are sheared into the shape of the profile.'],
+ capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。拖动红色圆点可直接调节倾角 β 和膜厚 h（或流量 q）；重力在下方按天体选择。液膜颜色随流体变化。粒子和定时释放的染色线按速度箭头的比例尺运动，染色线会被剪切成速度分布的形状。',
+  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Die roten Punkte lassen sich ziehen: Neigung β und Filmdicke h (bzw. q); g wird unten per Himmelskörper gewählt. Filmfarbe je Fluid. Teilchen und regelmäßig gesetzte Farblinien bewegen sich im Maßstab der Geschwindigkeitspfeile; die Farblinien werden zur Form des Profils verschert.',
+  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Drag the red dots to set the inclination β and film thickness h (or q); choose g below by celestial body. Film colour per fluid. Tracers and periodically released dye lines move on the arrow scale; the dye lines are sheared into the shape of the profile.'],
  legNum:['● 数值解（网格点）','● numerisch (Gitterpunkte)','● numerical (grid points)'],
  legEx:['精确非稳态解','exakte instationäre Lösung','exact transient solution'],
  legNu:['Nusselt 解（稳态）','Nusselt (stationär)','Nusselt (steady)'],
@@ -174,7 +175,7 @@ const TX={
  stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
  uscale:['（速度箭头比例）','(Pfeilmaßstab)','(arrow scale)'],
  pin:['固定为对比曲线','Als Vergleich merken','Keep for comparison'],unpin:['清除对比','Vergleich löschen','Clear comparison'],
- moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
+ moon:['月球','Mond','Moon'],mars:['火星','Mars','Mars'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
 };
 // fluids: rho, mu [Pa s], hue/sat/light (light theme), names
@@ -200,6 +201,7 @@ function paintText(){
   $('run').textContent=t(S.run?'pause':'go');
   $('langs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG));
   $('schema').setAttribute('aria-label',t('aSchema'));$('prof').setAttribute('aria-label',t('aProf'));$('conv').setAttribute('aria-label',t('aConv'));
+  $('gsel').querySelectorAll('button').forEach((b,i)=>b.textContent=t(['moon','mars','earth','jup'][i])+' '+sig(b.dataset.v/100));
   $('preset').setAttribute('aria-label',t('pick'));
   $('preset').innerHTML=`<option value="">${t('pick')}</option>`+Object.keys(FL).map(k=>`<option value="${k}">${FL[k][5+LI()]}</option>`).join('');
 }
@@ -344,19 +346,20 @@ function drawSchema(dtReal){
       el('line',{x1:q[0],y1:q[1],x2:q[0]-dx*l,y2:q[1]-dy*l,stroke:'var(--mute)'},g);
       if(k)txt(g,q[0]+dx*8,q[1]+dy*8+4,String(+(k*step*(mm?1e3:1e6)).toPrecision(3)).replace('.',','),{'font-size':10,fill:'var(--mute)'})}
     const e=[base[0]+nx*(len+6),base[1]+ny*(len+6)+4];txt(g,e[0],e[1],mm?'mm':'µm',{'font-size':10,fill:'var(--mute)'})}
-  const G0=[330,24],gl=10+5.2*P.g;
-  for(let v=0;v<=25;v+=1){const y=G0[1]+10+5.2*v,big=v%5===0;el('line',{x1:G0[0]-(big?9:5),y1:y,x2:G0[0]-2,y2:y,stroke:'var(--mute)'},g);if(big&&v)txt(g,G0[0]-12,y+4,String(v),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
-  for(const[v,n]of[[1.62,'moon'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+5.2*v;txt(g,G0[0]-32,y+4,t(n),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
+  const G0=[330,24],gs_=3.6,gl=10+gs_*P.g; // gauge: 3.6 px per m/s²
+  for(let v=0;v<=25;v+=1){const y=G0[1]+10+gs_*v,big=v%5===0;el('line',{x1:G0[0]-(big?9:5),y1:y,x2:G0[0]-2,y2:y,stroke:'var(--mute)'},g);if(big&&v)txt(g,G0[0]-12,y+4,String(v),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
+  for(const[v,n]of[[1.62,'moon'],[3.71,'mars'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+gs_*v+(n==='moon'?-3:n==='mars'?4:0);txt(g,G0[0]-32,y+4,t(n),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
   arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
   { // label beside the dashed component, on its upper-right side, kept inside the frame
     const f=0.6*gl*dy,lx=Math.min(352,Math.max(G0[0]+12,G0[0]+dx*f+nx*14)),ly=Math.max(G0[1]+22,G0[1]+dy*f+ny*14+4);txt(g,lx,ly,'g sin β',{fill:'var(--red)','font-size':12})}
   // drag handles (svg coords), drawn last so they sit on top
-  HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,pxm:48/scaleRef,gl,G0};
-  for(const k of['b','h','g']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
-  const vb=HD.b,vh=HD.h,vg=HD.g,lab={fill:'var(--red)','font-size':12};
+  HD={b:pt(0,0),h:pt(0.88,1),C,A,nx,ny,pxm:48/scaleRef,gl,G0};
+  for(const k of['b','h']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
+  const vb=HD.b,vh=HD.h,lab={fill:'var(--red)','font-size':12};
   txt(g,vb[0]-12,vb[1]-10,'β = '+Math.round(be*180/Math.PI)+'°',Object.assign({'text-anchor':'end'},lab));
-  txt(g,vh[0]+nx*16+(dx>0.55?-4:4)*dx,vh[1]+ny*16+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',Object.assign({'text-anchor':dx>0.55?'end':'start'},lab)); // shallow wall: label upstream, clear of the ruler
+  const off=CH()?30:16; // channel: clear the outer wall hatching
+  txt(g,vh[0]+nx*off+(dx>0.55?-4:4)*dx,vh[1]+ny*off+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',Object.assign({'text-anchor':dx>0.55?'end':'start'},lab)); // shallow wall: label upstream, clear of the ruler
   txt(g,G0[0],G0[1]-8,'g = '+sig(P.g)+' m/s²',Object.assign({'text-anchor':'middle'},lab));
   txt(g,8,376,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
   { // arrow scale bar
@@ -472,9 +475,11 @@ function spLabel(){speed=mapSp(+$('sp').value);$('vsp').textContent=sig(speed,2)
 $('stepb').onclick=()=>{if(S.run||tau>=10)return;step();record();goal=tau;dirty=true};
 function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));reset()})}
 seg('scheme','scheme');seg('mode','mode');seg('walls','walls');
+function gMark(){const v=+$('g').value;let best=null;$('gsel').querySelectorAll('button').forEach(b=>{if(!best||Math.abs(b.dataset.v-v)<Math.abs(best.dataset.v-v))best=b});$('g').value=best.dataset.v;$('gsel').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===best))}
+$('gsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('g').value=b.dataset.v;gMark();reset()});
 // --- direct manipulation on the schematic ---
 function svgPt(ev){const m=sch.getScreenCTM().inverse();return[m.a*ev.clientX+m.c*ev.clientY+m.e,m.b*ev.clientX+m.d*ev.clientY+m.f]}
-function hit(p){if(!HD)return null;let best=null,bd=18;for(const k of['b','h','g']){const q=HD[k],dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;best=k}}return best}
+function hit(p){if(!HD)return null;let best=null,bd=18;for(const k of['b','h']){const q=HD[k],dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;best=k}}return best}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 sch.addEventListener('pointerdown',ev=>{const k=hit(svgPt(ev));if(!k)return;ev.preventDefault();sch.setPointerCapture(ev.pointerId);drag={k};sch.style.cursor='grabbing'});
 sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
@@ -482,7 +487,6 @@ sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
   if(drag.k==='b'){const C=HD.C,be=Math.atan2(C[1]-p[1],C[0]-p[0])*180/Math.PI;$('b').value=Math.round(clamp(be,1,90))}
   else if(drag.k==='h'){const hn=clamp((p[0]-HD.A[0])*HD.nx+(p[1]-HD.A[1])*HD.ny,4,220)/HD.pxm; // pointer distance from the wall → film thickness
     if(S.mode==='h')$('h').value=Math.round(clamp(imapH(hn),0,1000));else $('q').value=Math.round(clamp(imapQ(P.G*hn**3/(P.kq*P.nu)),0,1000))}
-  else{$('g').value=Math.round(clamp((p[1]-HD.G0[1]-10)/5.2,0.1,25)*100)}
   reset()});
 const endDrag=()=>{drag=null;sch.style.cursor=hover?'grab':''};sch.addEventListener('pointerup',endDrag);sch.addEventListener('pointercancel',endDrag);
 $('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run);$('stepb').disabled=S.run};
@@ -495,6 +499,7 @@ function save(){try{localStorage.filmState=JSON.stringify({v:Object.fromEntries(
 try{const o=JSON.parse(localStorage.filmState||'null');if(o){KEEP.forEach(i=>{if(o.v&&o.v[i]!=null)$(i).value=o.v[i]});
   if(o.mode==='h'||o.mode==='q')S.mode=o.mode;if(o.scheme==='cn'||o.scheme==='ex')S.scheme=o.scheme;S.fluid=FL[o.fluid]?o.fluid:'';if(o.walls==='1'||o.walls==='2')S.walls=o.walls;
   for(const[id,key]of[['mode','mode'],['scheme','scheme'],['walls','walls']])$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===S[key]));spLabel()}}catch(e){}
+gMark(); // older saved slider values snap to the nearest preset
 $('preset').onchange=e=>{const k=e.target.value;if(!FL[k])return;$('r').value=FL[k][0];$('m').value=Math.round(imapM(FL[k][1]));S.fluid=k;e.target.value='';reset()};
 window.__sim={get P(){return P},get U(){return U},get tau(){return tau},get hist(){return hist},Uex,reset,step,S};
 paintText();reset();requestAnimationFrame(frame);
