@@ -172,13 +172,20 @@ const TX={
  kDp:['入口表压 Δp = ρgH','Einlass-Überdruck Δp = ρgH','Inlet gauge pressure Δp = ρgH'],
  kDpdx:['压力梯度 −∂p/∂x = Δp/L','Druckgradient −∂p/∂x = Δp/L','Pressure gradient −∂p/∂x = Δp/L'],
  kGe:['有效驱动 G = g sinβ + gH/L','Antrieb G = g sinβ + gH/L','Driving G = g sinβ + gH/L'],
+ kLe:['入口段长度 L_e（Chen 关联式）','Einlauflänge L_e (Chen)','Entrance length L_e (Chen)'],
+ kKin:['动能水头 ū²/2g','Geschwindigkeitshöhe ū²/2g','Velocity head ū²/2g'],
+ ofL:['通道长','der Kanallänge','of L'],ofH:['H','von H','of H'],
+ wLe:['⚠ 入口段超过通道长度的 10%：相当一部分通道里剖面还没发展成抛物线，一维模型只描述入口段之后的区域。','⚠ Einlauflänge > 10 % der Kanallänge: in einem großen Teil des Kanals ist das Profil noch keine Parabel; das 1D-Modell gilt erst danach.','⚠ Entrance length > 10 % of the channel: over much of it the profile is not yet a parabola; the 1D model only holds downstream.'],
+ wKin:['⚠ 动能水头超过 H 的 10%：水箱水头有相当一部分变成动能和入口损失，实际流速低于模型值。','⚠ Geschwindigkeitshöhe > 10 % von H: ein merklicher Teil der Füllhöhe geht in kinetische Energie und Einlaufverluste – die echte Geschwindigkeit ist kleiner.','⚠ Velocity head > 10 % of H: a noticeable part of the head goes into kinetic energy and entrance losses – the real velocity is lower.'],
+ eLe:['入口段：从水箱流出的近似均匀剖面发展成抛物线所需的长度（平行板，Chen 1973）','Einlauflänge: Strecke, bis das fast flache Profil aus dem Behälter zur Parabel ausgebildet ist (Platten, Chen 1973)','Entrance length: distance for the nearly flat profile from the tank to become the parabola (parallel plates, Chen 1973)'],
+ Le:['入口段','Einlauf','entrance'],
  e0c:['总驱动力：重力分量 + 水箱压差（通道长 L = 1 m）','Gesamtantrieb: Schwerkraftanteil + Behälterdruck (Kanallänge L = 1 m)','Total driving force: gravity component + tank pressure (channel length L = 1 m)'],
  e2c:['边界条件（两面壁都无滑移）和初始条件','Randbedingungen (Haftung an beiden Wänden) und Anfangsbedingung','Boundary conditions (no slip at both walls) and initial condition'],
  e3c:['平面 Poiseuille 解（稳态，重力 + 水箱压差驱动）','Ebene Poiseuille-Lösung (stationär, Schwerkraft + Behälterdruck)','Plane Poiseuille solution (steady, gravity + tank pressure)'],
  e5c:['由 q 求间隙宽度','Spaltweite aus q','Gap width from q'],
- noteC:['假设（双壁）：两块平行斜板之间充满液体，没有自由表面。液体从上端水箱流入，水箱液面比通道入口高 H，出口通大气；通道长 L = 1 m。入口表压 ρgH 沿通道均匀降到 0（忽略入口损失和水箱流速，假设液位保持不变），所以 −∂p/∂x = ρgH/L，与重力分量 ρg sinβ 相加：G = g sinβ + gH/L。水平放置（β = 0）时只剩水箱压差在推动。充分发展的层流，物性恒定；两面壁都无滑移，剖面始终是对称抛物线。',
-  'Annahmen (zwei Wände): Flüssigkeit füllt den Spalt zwischen zwei parallelen Platten, keine freie Oberfläche. Sie strömt aus einem Behälter am oberen Ende zu, dessen Spiegel H über dem Kanaleinlauf liegt; der Auslauf ist offen, Kanallänge L = 1 m. Der Einlass-Überdruck ρgH fällt linear auf 0 ab (Einlaufverluste und Behältergeschwindigkeit vernachlässigt, Füllhöhe konstant), also −∂p/∂x = ρgH/L, zusätzlich zum Schwerkraftanteil: G = g sinβ + gH/L. Waagerecht (β = 0) treibt nur noch der Behälter. Voll ausgebildet, laminar, konstante Stoffwerte; Haftung an beiden Wänden – das Profil bleibt eine symmetrische Parabel.',
-  'Assumptions (two walls): liquid fills the gap between two parallel plates, no free surface. It enters from a tank at the upper end whose level is H above the channel inlet; the outlet is open, channel length L = 1 m. The inlet gauge pressure ρgH drops linearly to 0 (entrance losses and tank velocity neglected, constant level), so −∂p/∂x = ρgH/L, added to the gravity component: G = g sinβ + gH/L. Horizontal (β = 0), only the tank drives the flow. Fully developed, laminar, constant properties; no slip at both walls – the profile stays a symmetric parabola.'],
+ noteC:['假设（双壁）：两块平行斜板之间充满液体，没有自由表面。液体从上端水箱流入，水箱液面比通道入口高 H，出口通大气；通道长 L = 1 m。入口表压 ρgH 沿通道均匀降到 0（忽略入口损失和水箱流速，假设液位保持不变），所以 −∂p/∂x = ρgH/L，与重力分量 ρg sinβ 相加：G = g sinβ + gH/L。水平放置（β = 0）时只剩水箱压差在推动。层流，物性恒定，两面壁都无滑移。从水箱流进来的剖面接近平的，要流过入口段 L_e 才发展成对称抛物线；示意图里虚线标出入口段终点，粒子和染色线在入口段内按示意性的过渡剖面运动，速度剖面图和方程描述的是入口段之后的充分发展区。',
+  'Annahmen (zwei Wände): Flüssigkeit füllt den Spalt zwischen zwei parallelen Platten, keine freie Oberfläche. Sie strömt aus einem Behälter am oberen Ende zu, dessen Spiegel H über dem Kanaleinlauf liegt; der Auslauf ist offen, Kanallänge L = 1 m. Der Einlass-Überdruck ρgH fällt linear auf 0 ab (Einlaufverluste und Behältergeschwindigkeit vernachlässigt, Füllhöhe konstant), also −∂p/∂x = ρgH/L, zusätzlich zum Schwerkraftanteil: G = g sinβ + gH/L. Waagerecht (β = 0) treibt nur noch der Behälter. Laminar, konstante Stoffwerte, Haftung an beiden Wänden. Das fast flache Einlaufprofil wird erst nach der Einlauflänge L_e zur symmetrischen Parabel; die gestrichelte Linie markiert ihr Ende, Teilchen und Farblinien folgen dort einem schematischen Übergangsprofil. Profildiagramm und Gleichungen gelten für den ausgebildeten Bereich danach.',
+  'Assumptions (two walls): liquid fills the gap between two parallel plates, no free surface. It enters from a tank at the upper end whose level is H above the channel inlet; the outlet is open, channel length L = 1 m. The inlet gauge pressure ρgH drops linearly to 0 (entrance losses and tank velocity neglected, constant level), so −∂p/∂x = ρgH/L, added to the gravity component: G = g sinβ + gH/L. Horizontal (β = 0), only the tank drives the flow. Laminar, constant properties, no slip at both walls. The nearly flat inlet profile becomes the symmetric parabola only after the entrance length L_e; the dashed line marks its end, and tracers and dye lines follow a schematic transition profile there. The profile chart and equations describe the developed region downstream.'],
  stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
  uscale:['（速度箭头比例）','(Pfeilmaßstab)','(arrow scale)'],
  pin:['固定为对比曲线','Als Vergleich merken','Keep for comparison'],unpin:['清除对比','Vergleich löschen','Clear comparison'],
@@ -250,7 +257,8 @@ function params(){
   const kq=CH()?12:3; // q = G h³/(kq ν): film 3, channel 12
   if(S.mode==='h'){h=mapH(+$('h').value);q=G*h**3/(kq*nu)}else{q=mapQ(+$('q').value);h=Math.cbrt(kq*nu*q/G)}
   const us=G*h*h/((CH()?8:2)*nu), ub=G*h*h/(kq*nu); // us = surface velocity (film) or centre velocity u_max (channel)
-  P={beta,g,rho,mu,nu,G,Gg,Gp,Ht,Lc,dp:rho*g*Ht,h,q,us,ub,kq,tw:rho*G*h/(CH()?2:1),Re:q/nu,tnu:h*h/nu,N:+$('n').value,dtau:mapDt(+$('dt').value)};
+  const ReDh=2*ub*h/nu,Le=2*h*(0.315/(1+0.0175*ReDh)+0.011*ReDh); // entrance length, parallel plates (Chen 1973), D_h = 2h
+  P={beta,g,rho,mu,nu,G,Gg,Gp,Ht,Lc,dp:rho*g*Ht,ReDh,Le,kin:ub*ub/(2*g),h,q,us,ub,kq,tw:rho*G*h/(CH()?2:1),Re:q/nu,tnu:h*h/nu,N:+$('n').value,dtau:mapDt(+$('dt').value)};
   if(S.mode==='h')$('q').value=Math.max(0,Math.min(1000,Math.round(imapQ(q))));else $('h').value=Math.max(0,Math.min(1000,Math.round(imapH(h))));
 }
 
@@ -312,7 +320,7 @@ function drawSchema(dtReal){
   // drawing scale for the thickness: kept as long as the film stays 16–96 px thick, so h changes are visible; re-zoomed (nice step) only outside that range
   if(!scaleRef)scaleRef=nice(P.h);let H=48*P.h/scaleRef;if(!drag&&(H<16||H>100)){H=Math.max(16,Math.min(100,H));scaleRef=48*P.h/H} // re-zoom keeps the drawn thickness (only clamped), so the film never jumps back
   const be=P.beta,L=CH()?260:300,dx=Math.cos(be),dy=Math.sin(be),nx=Math.sin(be),ny=-Math.cos(be);
-  const C=CH()?[222-30*Math.sin(be),225]:[190,190],A=[C[0]-dx*L/2,C[1]-dy*L/2],B=[A[0]+dx*L,A[1]+dy*L];
+  const C=CH()?[222-30*Math.sin(be),245-20*Math.sin(be)]:[190,190],A=[C[0]-dx*L/2,C[1]-dy*L/2],B=[A[0]+dx*L,A[1]+dy*L];
   const pt=(s,e)=>[A[0]+dx*s*L+nx*e*H,A[1]+dy*s*L+ny*e*H];
   const g=el('g',{style:'color:var(--ink)'},sch);
   el('line',{x1:B[0],y1:B[1],x2:B[0]-150,y2:B[1],stroke:'var(--wall)','stroke-width':1.2,'stroke-dasharray':'4 3'},g);
@@ -326,16 +334,17 @@ function drawSchema(dtReal){
   const am=Math.PI+be/2;txt(g,B[0]+(Ra+12)*Math.cos(am)-4,B[1]+(Ra+12)*Math.sin(am)+4,'β');
   let TK=null;
   if(CH()){ // tank at the inlet: open box, level H above the inlet centre (drawn to a schematic scale, 10–60 px for 0–2 m)
-    const I=pt(0,0.5),W=Math.max(64,H+24),cx=I[0]-dx*W/2,x0=cx-W/2,x1=cx+W/2,yb=I[1]+(H/2+8)*Math.cos(be),top=Math.max(I[1]-70,20),lv=Math.max(I[1]-10-25*P.Ht,top+6);
+    const I=pt(0,0.5),W=Math.max(64,H+24),cx=I[0]-dx*W/2,x0=cx-W/2,x1=cx+W/2,yb=I[1]+(H/2+8)*Math.cos(be),Iu=I[1]-H/2*Math.cos(be),
+      top=Math.max(Iu-62,20),lv=Math.max(Iu-6-25*P.Ht,top+6);
     el('rect',{x:x0-2,y:top-2,width:W+4,height:yb-top+4,fill:'var(--bg)'},g); // hides protractor marks behind the tank
     el('rect',{x:x0,y:lv,width:W,height:yb-lv,fill:'var(--film)'},g);
     el('polyline',{points:`${x0},${top} ${x0},${yb} ${x1},${yb} ${x1},${top}`,fill:'none',stroke:'currentColor','stroke-width':2.2},g);
     el('line',{x1:x0,y1:lv,x2:x1,y2:lv,stroke:'var(--film2)','stroke-width':1.6},g);
-    el('path',{d:`M${cx+14},${lv-9}h10l-5,7z`,fill:'none',stroke:'var(--film2)'},g); // ▽ free surface
+    el('path',{d:`M${cx-16},${lv-9}h10l-5,7z`,fill:'none',stroke:'var(--film2)'},g); // ▽ free surface
     const xd=x0-7;el('line',{x1:xd-5,y1:I[1],x2:I[0],y2:I[1],stroke:'var(--mute)','stroke-dasharray':'3 3'},g);
     if(I[1]-lv>12)arrow(g,[xd,I[1]],[xd,lv],'var(--mute)');
     txt(g,cx,top-6,t('tank'),{'text-anchor':'middle','font-size':11,fill:'var(--mute)'});
-    TK={x0,cx,lv,I,top}}
+    TK={x0,x1,cx,lv,I,top,Iu}} // level measured from the top of the inlet (Iu), so the drawn level always covers the gap
   for(let k=0;k<=30;k++){const s=k/30,q=pt(s,0);el('line',{x1:q[0],y1:q[1],x2:q[0]-nx*12-dx*8,y2:q[1]-ny*12-dy*8,stroke:'var(--wall)'},g)}
   const f=[pt(0,0),pt(1,0),pt(1,1),pt(0,1)];
   el('polygon',{points:[pt(-0.03,0),pt(1,0),pt(1,1),pt(-0.03,1)].join(' '),fill:'var(--film)'},g); // slight overlap opens the tank wall
@@ -347,17 +356,23 @@ function drawSchema(dtReal){
   // velocity arrows on a fixed scale uRef (m/s per Lp px), re-zoomed only when u_s leaves 0.25–1.6·uRef, so β, g, μ … visibly change the arrows
   if(!uRef)uRef=nice(P.us);if(!drag&&(P.us/uRef<0.25||P.us/uRef>1.6))uRef=nice(P.us);
   // motion on the same scale as the arrows: a point moves 0.2 wall lengths (60 px) per second at u = uRef, times its local u(y)/uRef from the current numerical profile
-  const v=0.2*P.us/uRef,run=dtReal&&S.run,mv=e=>v*dtReal*Uat(e)/Um();
-  for(const tr of tracers){if(run)tr.s=(tr.s+mv(tr.e))%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)',opacity:.55},g)}
+  // channel entrance: plug-like profile (thin no-slip layers, same flow rate) blending into the computed profile over L_e – schematic
+  const se=CH()?Math.min(1,P.Le/P.Lc):0;let Ub=0;for(let i=0;i<P.N;i++)Ub+=(U[i]+U[i+1])/(2*P.N);
+  const uL=(sv,e)=>{const u=Uat(e);if(!se||sv>=se)return u;const f=Math.sqrt(Math.max(0,sv)/se);return f*u+(1-f)*Ub/0.75*Math.min(1,4*e,4*(1-e))};
+  const v=0.2*P.us/uRef,run=dtReal&&S.run,mv=(sv,e)=>v*dtReal*uL(sv,e)/Um();
+  for(const tr of tracers){if(run)tr.s=(tr.s+mv(tr.s,tr.e))%1;const q=pt(tr.s,tr.e);el('circle',{cx:q[0],cy:q[1],r:tr.r,fill:'var(--film2)',opacity:.55},g)}
   // dye lines: released straight across the gap every 2.2 s, then sheared by u(y) into the shape of the profile
   if(run){dyeT+=dtReal;if(dyeT>2.2&&DYE.length<6){dyeT=0;DYE.push(new Float64Array(21).fill(0.03))}
-    for(const ln of DYE)for(let k=0;k<=20;k++)ln[k]+=mv(k/20);
+    for(const ln of DYE)for(let k=0;k<=20;k++)ln[k]+=mv(ln[k],k/20);
     for(let i=DYE.length-1;i>=0;i--)if(Math.max(...DYE[i])>1)DYE.splice(i,1)}
   for(const ln of DYE)el('polyline',{points:[...ln].map((sv,k)=>pt(sv,k/20)).join(' '),fill:'none',stroke:'var(--film2)','stroke-width':2,'stroke-linecap':'round'},g);
+  if(se>=0.02){const a=pt(se,0),b=pt(se,1),m=pt(Math.min(se,0.97),0.5); // end of the entrance region
+    el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--ink)','stroke-dasharray':'4 3','stroke-width':1.2},g);
+    txt(g,a[0]-nx*26,a[1]-ny*26+4,'L_e'+(P.Le>P.Lc?' > L':''),{'text-anchor':'middle','font-size':11,fill:'var(--ink)'})} // label below the lower wall, clear of the arrows
   const s0=0.2,Lp=0.3*L,fu=Lp*P.us/uRef,curve=[];
-  for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=Uat(e)/Um()*fu;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
+  for(let k=0;k<=24;k++){const e=k/24,b0=pt(s0,e),l=uL(s0,e)/Um()*fu;curve.push([b0[0]+dx*l,b0[1]+dy*l])}
   el('line',{x1:pt(s0,0)[0],y1:pt(s0,0)[1],x2:pt(s0,1)[0],y2:pt(s0,1)[1],stroke:'var(--ink)'},g);
-  for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/Um()*fu;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
+  for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=uL(s0,e)/Um()*fu;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
   el('polyline',{points:curve.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.5},g);
   const o=pt(0.55,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
   arrow(g,o,[o[0]+nx*66,o[1]+ny*66],'currentColor');txt(g,o[0]+nx*76-4,o[1]+ny*76+4,'y');
@@ -368,7 +383,7 @@ function drawSchema(dtReal){
       el('line',{x1:q[0],y1:q[1],x2:q[0]-dx*l,y2:q[1]-dy*l,stroke:'var(--mute)'},g);
       if(k)txt(g,q[0]+dx*8,q[1]+dy*8+4,String(+(k*step*(mm?1e3:1e6)).toPrecision(3)).replace('.',','),{'font-size':10,fill:'var(--mute)'})}
     const e=[base[0]+nx*(len+6),base[1]+ny*(len+6)+4];txt(g,e[0],e[1],mm?'mm':'µm',{'font-size':10,fill:'var(--mute)'})}
-  const G0=[330,24],gs_=3.6,gl=10+gs_*P.g; // gauge: 3.6 px per m/s²
+  const G0=[330,24],gs_=2.6,gl=10+gs_*P.g; // gauge: 2.6 px per m/s²
   for(let v=0;v<=25;v+=1){const y=G0[1]+10+gs_*v,big=v%5===0;el('line',{x1:G0[0]-(big?9:5),y1:y,x2:G0[0]-2,y2:y,stroke:'var(--mute)'},g);if(big&&v)txt(g,G0[0]-12,y+4,String(v),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
   for(const[v,n]of[[1.62,'moon'],[3.71,'mars'],[9.81,'earth'],[24.79,'jup']]){const y=G0[1]+10+gs_*v+(n==='moon'?-3:n==='mars'?4:0);txt(g,G0[0]-32,y+4,t(n),{'text-anchor':'end','font-size':10,fill:'var(--mute)'})}
   arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');
@@ -376,7 +391,7 @@ function drawSchema(dtReal){
   { // label beside the dashed component, on its upper-right side, kept inside the frame
     const f=0.6*gl*dy,lx=Math.min(352,Math.max(G0[0]+12,G0[0]+dx*f+nx*14)),ly=Math.max(G0[1]+22,G0[1]+dy*f+ny*14+4);txt(g,lx,ly,'g sin β',{fill:'var(--red)','font-size':12})}
   // drag handles (svg coords), drawn last so they sit on top
-  HD={b:pt(0,0),h:pt(0.88,1),C,A,nx,ny,pxm:48/scaleRef,gl,G0};if(TK){HD.T=[TK.cx-12,TK.lv];HD.TI=TK.I[1]}
+  HD={b:pt(0,0),h:pt(0.88,1),C,A,nx,ny,pxm:48/scaleRef,gl,G0};if(TK){HD.T=[TK.x1-12,TK.lv];HD.TI=TK.Iu}
   for(const k of(TK?['b','h','T']:['b','h'])){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
   const vb=HD.b,vh=HD.h,lab={fill:'var(--red)','font-size':12};
   if(TK){const right=TK.x0>80;txt(g,right?TK.x0-8:TK.cx,right?TK.top+12:TK.top-20,'H = '+Math.round(P.Ht*100)+' cm',Object.assign({'text-anchor':right?'end':'middle'},lab))}
@@ -453,9 +468,9 @@ function labels(){
   $('convCap').innerHTML=`<span style="color:var(--red)">—</span> max|u<sub>num</sub> − u<sub>${ref}</sub>| / ${us} &nbsp;· · max|u<sub>num</sub> − u<sub>exakt</sub>(t)| / ${us} &nbsp;– – ${t('legTh')} ≈ (32/π³)·e<sup>−π²τ${ch?'':'/4'}</sup>`;
   const ReG=4*P.Re;
   $('vT').textContent=Math.round(P.Ht*100)+' cm';
-  const K=[[t(ch?'sHc':'kH'),unit(P.h,'m')],...(ch?[[t('kDp'),sig(P.dp)+' Pa'],[t('kDpdx'),sig(P.dp/P.Lc)+' Pa/m'],[t('kGe'),sig(P.Gg)+' + '+sig(P.Gp)+' = '+sig(P.G)+' m/s²']]:[]),[t('kQ'),sig(P.q)+' m²/s'],[t('kG'),sig(P.rho*P.q)+' kg/(m·s)'],[t(ch?'kUm':'kUs'),sig(P.us)+' m/s'],[t('kUb'),sig(P.ub)+' m/s'],[t(ch?'kTw2':'kTw'),sig(P.tw)+' Pa'],['Re = ūh/ν = q/ν',sig(P.Re)],...(ch?[]:[['Re_Γ = 4Γ/μ',sig(ReG)]]),[t('kNu'),sig(P.nu)+' m²/s'],[t('kT'),sig(P.tnu)+' s']];
+  const K=[[t(ch?'sHc':'kH'),unit(P.h,'m')],...(ch?[[t('kDp'),sig(P.dp)+' Pa'],[t('kDpdx'),sig(P.dp/P.Lc)+' Pa/m'],[t('kGe'),sig(P.Gg)+' + '+sig(P.Gp)+' = '+sig(P.G)+' m/s²'],[t('kLe'),unit(P.Le,'m')+' = '+sig(100*P.Le/P.Lc,2)+' % '+t('ofL')],[t('kKin'),unit(P.kin,'m')+(P.Ht>0?' = '+sig(100*P.kin/P.Ht,2)+' % '+t('ofH'):'')]]:[]),[t('kQ'),sig(P.q)+' m²/s'],[t('kG'),sig(P.rho*P.q)+' kg/(m·s)'],[t(ch?'kUm':'kUs'),sig(P.us)+' m/s'],[t('kUb'),sig(P.ub)+' m/s'],[t(ch?'kTw2':'kTw'),sig(P.tw)+' Pa'],['Re = ūh/ν = q/ν',sig(P.Re)],...(ch?[]:[['Re_Γ = 4Γ/μ',sig(ReG)]]),[t('kNu'),sig(P.nu)+' m²/s'],[t('kT'),sig(P.tnu)+' s']];
   $('kz').innerHTML=K.map(([x,y])=>`<div><span>${x}</span><b>${y}</b></div>`).join('');
-  $('regime').textContent=ch?t(P.Re<1000?'c1':'c2'):t(ReG<20?'r1':ReG<1600?'r2':'r3');
+  $('regime').textContent=ch?[t(P.Re<1000?'c1':'c2'),...(P.Le/P.Lc>0.1?[t('wLe')]:[]),...(P.Ht>0&&P.kin/P.Ht>0.1?[t('wKin')]:[])].join(' '):t(ReG<20?'r1':ReG<1600?'r2':'r3');
   const Gs=P.G,nu=P.nu,h=P.h,N=P.N;
   const E=ch?[
    ['e1',`\\rho\\frac{\\partial u}{\\partial t}=\\mu\\frac{\\partial^2u}{\\partial y^2}+\\rho g\\sin\\beta-\\frac{\\partial p}{\\partial x}\\;\\Rightarrow\\;\\frac{\\partial u}{\\partial t}=${R(nu)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}\\,\\frac{\\partial^2u}{\\partial y^2}+G`],
@@ -465,6 +480,7 @@ function labels(){
    ['e4',`\\bar u=\\frac{G\\,h^2}{12\\nu}=${R(P.ub)}\\,\\tfrac{\\mathrm m}{\\mathrm s},\\quad q=\\bar u h=${R(P.q)}\\,\\tfrac{\\mathrm{m^2}}{\\mathrm s}`],
    ['e5c',`h=\\Big(\\frac{12\\nu q}{G}\\Big)^{1/3}=\\Big(\\frac{12\\cdot${R(nu)}\\cdot${R(P.q)}}{${R(Gs)}}\\Big)^{1/3}=${R(h*1e3)}\\,\\mathrm{mm}`],
    ['e6',`\\tau_w=\\mu\\left.\\frac{\\partial u}{\\partial y}\\right|_0=\\frac{\\rho G\\,h}{2}=${R(P.tw)}\\,\\mathrm{Pa},\\quad Re=\\frac{q}{\\nu}=${R(P.Re)}`],
+   ['eLe',`L_e=D_h\\Big(\\frac{0.315}{1+0.0175\\,Re_{D_h}}+0.011\\,Re_{D_h}\\Big)=${R(P.Le*1e3)}\\,\\mathrm{mm},\\quad D_h=2h,\\;Re_{D_h}=\\frac{\\bar u\\,2h}{\\nu}=${R(P.ReDh)}`],
    ['e7',`u=\\frac{G\\,h^2}{\\nu}\\Big[\\frac{\\eta(1-\\eta)}{2}-\\sum_{n\\,\\mathrm{odd}}\\frac{4\\sin(n\\pi\\eta)}{(n\\pi)^3}e^{-(n\\pi)^2 t/t_\\nu}\\Big],\\;t_\\nu=${R(P.tnu)}\\,\\mathrm s`],
    [S.scheme==='cn'?'e8cn':'e8ex',
     (S.scheme==='cn'?`\\Big(1+r\\Big)U_i^{n+1}-\\frac r2\\big(U_{i-1}^{n+1}+U_{i+1}^{n+1}\\big)=\\Big(1-r\\Big)U_i^{n}+\\frac r2\\big(U_{i-1}^{n}+U_{i+1}^{n}\\big)+\\Delta\\tau`:`U_i^{n+1}=U_i^n+r\\big(U_{i-1}^n-2U_i^n+U_{i+1}^n\\big)+\\Delta\\tau`)+`,\\quad r=\\frac{\\Delta\\tau}{\\Delta\\eta^2}=${R(rr)},\\;\\Delta\\eta=\\tfrac1{${N}},\\;U_0=U_N=0`]
@@ -513,7 +529,7 @@ sch.addEventListener('pointerdown',ev=>{const k=hit(svgPt(ev));if(!k)return;ev.p
 sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
   if(!drag){hover=hit(p);sch.style.cursor=hover?'grab':'';return}
   if(drag.k==='b'){const C=HD.C,be=Math.atan2(C[1]-p[1],C[0]-p[0])*180/Math.PI;$('b').value=Math.round(clamp(be,CH()?0:1,90))}
-  else if(drag.k==='T'){$('T').value=Math.round(clamp((HD.TI-10-p[1])/25*100,0,200))} // level height above the inlet → H (25 px per m)
+  else if(drag.k==='T'){$('T').value=Math.round(clamp((HD.TI-6-p[1])/25*100,0,200))} // level height above the inlet → H (25 px per m)
   else if(drag.k==='h'){const hn=clamp((p[0]-HD.A[0])*HD.nx+(p[1]-HD.A[1])*HD.ny,4,220)/HD.pxm; // pointer distance from the wall → film thickness
     if(S.mode==='h')$('h').value=Math.round(clamp(imapH(hn),0,1000));else $('q').value=Math.round(clamp(imapQ(P.G*hn**3/(P.kq*P.nu)),0,1000))}
   reset()});
