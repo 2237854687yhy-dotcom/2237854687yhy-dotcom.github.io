@@ -157,7 +157,7 @@ const TX={
  pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
  aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
  stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
- uscale:['速度箭头比例尺','Maßstab der Geschwindigkeitspfeile','Velocity arrow scale'],
+ uscale:['（速度箭头比例）','(Pfeilmaßstab)','(arrow scale)'],
  pin:['固定为对比曲线','Als Vergleich merken','Keep for comparison'],unpin:['清除对比','Vergleich löschen','Clear comparison'],
  moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
@@ -279,7 +279,7 @@ for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1
 function drawSchema(dtReal){
   sch.innerHTML='';
   // drawing scale for the thickness: kept as long as the film stays 16–96 px thick, so h changes are visible; re-zoomed (nice step) only outside that range
-  if(!scaleRef)scaleRef=nice(P.h);let H=48*P.h/scaleRef;if(!drag&&(H<16||H>96)){scaleRef=nice(P.h);H=48*P.h/scaleRef}
+  if(!scaleRef)scaleRef=nice(P.h);let H=48*P.h/scaleRef;if(!drag&&(H<16||H>100)){H=Math.max(16,Math.min(100,H));scaleRef=48*P.h/H} // re-zoom keeps the drawn thickness (only clamped), so the film never jumps back
   const be=P.beta,L=300,dx=Math.cos(be),dy=Math.sin(be),nx=Math.sin(be),ny=-Math.cos(be);
   const C=[190,190],A=[C[0]-dx*L/2,C[1]-dy*L/2],B=[A[0]+dx*L,A[1]+dy*L];
   const pt=(s,e)=>[A[0]+dx*s*L+nx*e*H,A[1]+dy*s*L+ny*e*H];
@@ -323,19 +323,19 @@ function drawSchema(dtReal){
   arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
   { // label beside the dashed component, on its upper-right side, kept inside the frame
-    const f=0.6*gl*dy,lx=Math.min(352,G0[0]+dx*f+nx*14),ly=G0[1]+dy*f+ny*14+4;txt(g,lx,ly,'g sin β',{fill:'var(--red)','font-size':12})}
+    const f=0.6*gl*dy,lx=Math.min(352,Math.max(G0[0]+12,G0[0]+dx*f+nx*14)),ly=Math.max(G0[1]+22,G0[1]+dy*f+ny*14+4);txt(g,lx,ly,'g sin β',{fill:'var(--red)','font-size':12})}
   // drag handles (svg coords), drawn last so they sit on top
   HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,pxm:48/scaleRef,gl,G0};
   for(const k of['b','h','g']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
   const vb=HD.b,vh=HD.h,vg=HD.g,lab={fill:'var(--red)','font-size':12};
   txt(g,vb[0]-12,vb[1]-10,'β = '+Math.round(be*180/Math.PI)+'°',Object.assign({'text-anchor':'end'},lab));
-  txt(g,vh[0]+nx*16+dx*4,vh[1]+ny*16+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',lab);
+  txt(g,vh[0]+nx*16+(dx>0.55?-4:4)*dx,vh[1]+ny*16+4,S.mode==='h'?'h = '+unit(P.h,'m'):'q = '+sig(P.q,2)+' m²/s',Object.assign({'text-anchor':dx>0.55?'end':'start'},lab)); // shallow wall: label upstream, clear of the ruler
   txt(g,G0[0],G0[1]-8,'g = '+sig(P.g)+' m/s²',Object.assign({'text-anchor':'middle'},lab));
-  txt(g,8,370,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
+  txt(g,8,376,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
   { // arrow scale bar
-    const y=30,x0=8;el('line',{x1:x0,y1:y,x2:x0+Lp,y2:y,stroke:'var(--red)','stroke-width':1.4},g);
+    const y=354,x0=8;el('line',{x1:x0,y1:y,x2:x0+Lp,y2:y,stroke:'var(--red)','stroke-width':1.4},g);
     for(const x of[x0,x0+Lp/2,x0+Lp])el('line',{x1:x,y1:y-4,x2:x,y2:y+4,stroke:'var(--red)'},g);
-    txt(g,x0+Lp/2,y+18,sig(uRef)+' m/s',Object.assign({'text-anchor':'middle'},{fill:'var(--red)','font-size':12}));txt(g,x0,y-8,t('uscale'),{fill:'var(--mute)','font-size':11})}
+    const tv=txt(g,x0+Lp+6,y+4,'= '+sig(uRef)+' m/s ',{fill:'var(--red)','font-size':12});const ts=el('tspan',{fill:'var(--mute)','font-size':11},tv);ts.textContent=t('uscale')}
 }
 
 // Profile chart (physical units)
