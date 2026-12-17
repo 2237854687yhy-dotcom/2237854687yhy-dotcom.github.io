@@ -24,7 +24,7 @@ p{max-width:72ch;margin:6px 0}
 figure{margin:0}
 figcaption{font-size:14px;color:var(--mute);margin-top:4px}
 svg{display:block;width:100%;font-family:inherit}
-#schema{max-height:440px}
+#schema{max-height:440px;touch-action:none;user-select:none}
 #prof{height:340px}
 #conv{height:240px}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0}
@@ -114,9 +114,9 @@ const TX={
  lead:['一维非稳态 Navier-Stokes 方程求解垂直于壁面的速度剖面 u(y,t)，用有限差分数值求解，并与 Nusselt 解对比。液膜从静止开始；每次改变参数都会重新计算。',
   'Instationäre 1D-Navier-Stokes-Gleichung für das Geschwindigkeitsprofil u(y,t) quer zur Wand, numerisch gelöst und mit der Nusselt-Lösung verglichen. Der Film startet aus der Ruhe; jede Parameteränderung startet die Rechnung neu.',
   'Transient 1D Navier-Stokes equation for the velocity profile u(y,t) across the wall, solved numerically and compared with the Nusselt solution. The film starts from rest; every parameter change restarts the run.'],
- capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。液膜颜色随流体变化，粒子速度按真实表面速度（对数）缩放。',
-  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Filmfarbe je Fluid; Teilchen laufen (logarithmisch skaliert) so schnell wie die echte Oberflächengeschwindigkeit.',
-  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Film colour per fluid; tracers move with the real surface velocity (log-scaled).'],
+ capSchema:['示意图：壁面与液膜（膜厚放大画出）、当前数值解的速度箭头、示踪粒子和重力 g 的分解。拖动红色圆点可直接调节倾角 β、膜厚 h（或流量 q）和重力 g。液膜颜色随流体变化，粒子速度按真实表面速度（对数）缩放。',
+  'Schema: Wand mit Film (Dicke überhöht), Geschwindigkeitspfeile des numerischen Profils, Tracer-Teilchen und Zerlegung von g. Die roten Punkte lassen sich ziehen: Neigung β, Filmdicke h (bzw. q) und g. Filmfarbe je Fluid; Teilchen laufen (logarithmisch skaliert) so schnell wie die echte Oberflächengeschwindigkeit.',
+  'Schematic: wall with film (thickness exaggerated), velocity arrows of the numerical profile, tracer particles and the decomposition of g. Drag the red dots to set the inclination β, film thickness h (or q) and g. Film colour per fluid; tracers move with the real surface velocity (log-scaled).'],
  legNum:['● 数值解（网格点）','● numerisch (Gitterpunkte)','● numerical (grid points)'],
  legEx:['精确非稳态解','exakte instationäre Lösung','exact transient solution'],
  legNu:['Nusselt 解（稳态）','Nusselt (stationär)','Nusselt (steady)'],
@@ -265,7 +265,7 @@ function arrow(p,a,b,col,dash){
 }
 
 // Schema
-const sch=$('schema');let tracers=[];
+const sch=$('schema');let tracers=[],HD=null,drag=null,hover=null;
 for(let k=0;k<70;k++)tracers.push({s:Math.random(),e:0.04+0.92*Math.random(),r:1.2+Math.random()*1.4});
 function drawSchema(dtReal){
   sch.innerHTML='';
@@ -290,12 +290,15 @@ function drawSchema(dtReal){
   el('line',{x1:pt(s0,0)[0],y1:pt(s0,0)[1],x2:pt(s0,1)[0],y2:pt(s0,1)[1],stroke:'var(--ink)'},g);
   for(let k=1;k<=8;k++){const e=k/8,b0=pt(s0,e),l=Uat(e)/0.5*Lp;if(l>3)arrow(g,b0,[b0[0]+dx*l,b0[1]+dy*l],'var(--red)')}
   el('polyline',{points:curve.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.5},g);
-  const o=pt(0.72,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
+  const o=pt(0.55,0);arrow(g,o,[o[0]+dx*50,o[1]+dy*50],'currentColor');txt(g,o[0]+dx*58-4,o[1]+dy*58+4,'x');
   arrow(g,o,[o[0]+nx*80,o[1]+ny*80],'currentColor');txt(g,o[0]+nx*90-4,o[1]+ny*90+4,'y');
   const hh=pt(0.97,1);txt(g,hh[0]+nx*8,hh[1]+ny*8+4,'h');
-  const G0=[330,30],gl=80;arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');txt(g,G0[0]+6,G0[1]+gl/2,'g');
+  const G0=[270,24],gl=Math.max(22,Math.min(140,80*Math.sqrt(P.g/9.81)));arrow(g,G0,[G0[0],G0[1]+gl],'currentColor');txt(g,G0[0]-8,G0[1]+gl/2,'g',{'text-anchor':'end'});
   const gs=[G0[0]+dx*gl*dy,G0[1]+dy*gl*dy];arrow(g,G0,gs,'var(--red)',true);
-  txt(g,gs[0]-6,gs[1]+16,'g sin β',{fill:'var(--red)','font-size':12,'text-anchor':'end'});
+  txt(g,Math.max(gs[0],G0[0])+10,gs[1]+4,'g sin β',{fill:'var(--red)','font-size':12});
+  // drag handles (svg coords), drawn last so they sit on top
+  HD={b:pt(0,0),h:pt(0.88,1),g:[G0[0],G0[1]+gl],C,A,nx,ny,H,gl,G0};
+  for(const k of['b','h','g']){const q=HD[k],on=drag&&drag.k===k||hover===k;el('circle',{cx:q[0],cy:q[1],r:on?9:7,fill:on?'var(--red)':'var(--bg)',stroke:'var(--red)','stroke-width':2},g)}
   txt(g,8,370,t('exag')+unit(P.h,'m'),{fill:'var(--mute)','font-size':12});
 }
 
@@ -383,6 +386,19 @@ function frame(now){
 document.querySelectorAll('.ctl input').forEach(i=>i.addEventListener('input',e=>{if(e.target.id==='r'||e.target.id==='m')S.fluid='';reset()}));
 function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));reset()})}
 seg('scheme','scheme');seg('mode','mode');
+// --- direct manipulation on the schematic ---
+function svgPt(ev){const m=sch.getScreenCTM().inverse();return[m.a*ev.clientX+m.c*ev.clientY+m.e,m.b*ev.clientX+m.d*ev.clientY+m.f]}
+function hit(p){if(!HD)return null;let best=null,bd=18;for(const k of['b','h','g']){const q=HD[k],dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<bd){bd=dd;best=k}}return best}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+sch.addEventListener('pointerdown',ev=>{const k=hit(svgPt(ev));if(!k)return;ev.preventDefault();sch.setPointerCapture(ev.pointerId);drag={k,h0:+$('h').value,q0:+$('q').value,g0:P.g,gl0:HD.gl};sch.style.cursor='grabbing'});
+sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
+  if(!drag){hover=hit(p);sch.style.cursor=hover?'grab':'';return}
+  if(drag.k==='b'){const C=HD.C,be=Math.atan2(C[1]-p[1],C[0]-p[0])*180/Math.PI;$('b').value=Math.round(clamp(be,1,90))}
+  else if(drag.k==='h'){const dist=(p[0]-HD.A[0])*HD.nx+(p[1]-HD.A[1])*HD.ny,f=clamp(dist/HD.H,0.15,6);
+    if(S.mode==='h')$('h').value=Math.round(clamp(drag.h0+Math.log(f)/Math.log(100)*1000,0,1000));else $('q').value=Math.round(clamp(drag.q0+3*Math.log(f)/Math.log(1e6)*1000,0,1000))}
+  else{const len=clamp(p[1]-HD.G0[1],10,160);$('g').value=Math.round(clamp(9.81*(len/80)**2,0.1,25)*100)}
+  reset()});
+const endDrag=()=>{drag=null;sch.style.cursor=hover?'grab':''};sch.addEventListener('pointerup',endDrag);sch.addEventListener('pointercancel',endDrag);
 $('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run)};
 $('restart').onclick=reset;
 $('preset').onchange=e=>{const k=e.target.value;if(!FL[k])return;$('r').value=FL[k][0];$('m').value=Math.round(imapM(FL[k][1]));S.fluid=k;e.target.value='';reset()};
