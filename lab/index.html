@@ -20,24 +20,64 @@ iframe{display:block;width:100%;border:0;height:80vh}
 .empty{padding:60px 16px;text-align:center;color:#888}
 #err{flex-basis:100%;color:#b3261e;font-size:13px;margin:0}
 #err:empty{display:none}
+.lang{display:flex;gap:2px;white-space:nowrap}.lang button{border-bottom:0;color:#888;padding:0 3px}.lang button[aria-pressed=true]{color:#111;border-bottom:1px solid #111}
 </style>
 </head>
 <body>
 <div class="bar">
-  <h1>工程实例</h1>
-  <select id="ex" aria-label="选择实例"></select>
-  <button id="imp" type="button">导入</button>
-  <button id="del" type="button" hidden>删除导入</button>
-  <button id="pop" type="button">新窗口打开</button>
+  <h1 data-i="title">工程实例</h1>
+  <select id="ex" data-i-aria="pick" aria-label="选择实例"></select>
+  <button id="imp" type="button" data-i="imp">导入</button>
+  <button id="del" type="button" hidden data-i="del">删除导入</button>
+  <button id="pop" type="button" data-i="pop">新窗口打开</button>
+  <span class="lang" role="group" aria-label="Language"><button type="button" data-l="zh">中文</button><button type="button" data-l="de">DE</button><button type="button" data-l="en">EN</button></span>
   <input id="file" type="file" accept=".html,.htm" multiple hidden>
   <p id="desc"></p>
   <p id="err"></p>
 </div>
-<main id="main"><iframe id="view" title="实例"></iframe></main>
+<main id="main"><iframe id="view" title="实例" data-i-title="frame"></iframe></main>
 <script>
 const $ = (id) => document.getElementById(id);
 const view = $("view");
 let BASE = [], IMP = [], blobUrl = null, ro = null;
+// language: ?lang= → saved choice → zh; examples get it as ?lang= and by postMessage
+const LANGS = ["zh", "en", "de"];
+let LANG = new URLSearchParams(location.search).get("lang");
+if (!LANGS.includes(LANG)) { try { LANG = localStorage.labLang; } catch (e) {} }
+if (!LANGS.includes(LANG)) LANG = "zh";
+const UI = {
+  title: ["工程实例", "Engineering examples", "Technische Beispiele"],
+  frame: ["实例", "example", "Beispiel"],
+  pick: ["选择实例", "Choose an example", "Beispiel wählen"],
+  imp: ["导入", "import", "importieren"],
+  del: ["删除导入", "delete import", "Import löschen"],
+  pop: ["新窗口打开", "open in new window", "in neuem Fenster öffnen"],
+  imported: ["（导入）", "(imported) ", "(importiert) "],
+  none: ["还没有实例", "no examples yet", "noch keine Beispiele"],
+  emptyHelp: ["还没有实例。点“导入”打开本机的实例 HTML 文件。", "No examples yet. Click “import” to open an example HTML file from this device.", "Noch keine Beispiele. Auf „importieren“ klicken, um eine Beispiel-HTML-Datei von diesem Gerät zu öffnen."],
+  importedOn: ["导入于 {d}，只保存在这台设备的浏览器里", "imported on {d}, stored only in this device’s browser", "importiert am {d}, nur im Browser dieses Geräts gespeichert"],
+  notHtml: ["不是 HTML 页面", "not an HTML page", "keine HTML-Seite"],
+  confirmDel: ["从这台设备删除导入的“{t}”？", "Delete the imported “{t}” from this device?", "Importiertes „{t}“ von diesem Gerät löschen?"],
+};
+const ui = (k, v = {}) => UI[k][LANGS.indexOf(LANG)].replace(/\{(\w)\}/g, (_, x) => v[x]);
+// examples.json may carry title_en / desc_de …; fall back to Chinese
+const loc = (e, f) => (LANG !== "zh" && e[f + "_" + LANG]) || e[f];
+function withLang(u) { const x = new URL(u, location.href); x.searchParams.set("lang", LANG); return x.href; }
+function paintUI() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i]").forEach((el) => el.textContent = ui(el.dataset.i));
+  document.querySelectorAll("[data-i-title]").forEach((el) => el.title = ui(el.dataset.iTitle));
+  document.querySelectorAll("[data-i-aria]").forEach((el) => el.setAttribute("aria-label", ui(el.dataset.iAria)));
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === LANG));
+}
+function setLang(l) {
+  LANG = l; try { localStorage.labLang = l; } catch (e) {}
+  paintUI();
+  const cur = $("ex").value; fill(cur, true);
+  try { view.contentWindow.postMessage({ labLang: l }, "*"); } catch (e) {}
+}
+document.querySelectorAll(".lang button").forEach((b) => b.onclick = () => setLang(b.dataset.l));
+paintUI();
 
 // imported files live in IndexedDB (pages are ~1 MB each, too big for localStorage)
 const db = new Promise((ok, no) => {
@@ -49,12 +89,12 @@ const tx = async (mode, fn) => { const d = await db; return new Promise((ok, no)
 const loadImports = async () => { try { IMP = (await tx("readonly", (s) => s.getAll())) || []; } catch (e) { IMP = []; } };
 
 function all() { return BASE.map((e) => ({ ...e, src: "base" })).concat(IMP.map((e) => ({ ...e, src: "imp" }))); }
-function fill(pick) {
+function fill(pick, keep) {
   const list = all();
-  $("ex").innerHTML = list.length ? list.map((e) => `<option value="${e.id}">${e.src === "imp" ? "（导入）" : ""}${e.title}</option>`).join("") : "<option>还没有实例</option>";
+  $("ex").innerHTML = list.length ? list.map((e) => `<option value="${e.id}">${e.src === "imp" ? ui("imported") : ""}${loc(e, "title")}</option>`).join("") : `<option>${ui("none")}</option>`;
   const want = pick || new URLSearchParams(location.search).get("e") || (() => { try { return localStorage.labLast; } catch (e) { return null; } })();
   const hit = list.find((e) => e.id === want) || list[0];
-  if (hit) { $("ex").value = hit.id; show(hit); } else { $("main").innerHTML = '<p class="empty">还没有实例。点“导入”打开本机的实例 HTML 文件。</p>'; }
+  if (hit) { $("ex").value = hit.id; show(hit, keep); } else { $("main").innerHTML = '<p class="empty">' + ui("emptyHelp") + '</p>'; }
 }
 function fit() {
   try {
@@ -70,27 +110,29 @@ view.addEventListener("load", () => {
   setTimeout(fit, 600); setTimeout(fit, 2000);
 });
 addEventListener("resize", () => setTimeout(fit, 100));
-function show(e) {
+function show(e, keep) {
   $("err").textContent = "";
-  $("desc").textContent = e.desc || (e.src === "imp" ? "导入于 " + e.date + "，只保存在这台设备的浏览器里" : "");
+  $("desc").textContent = loc(e, "desc") || (e.src === "imp" ? ui("importedOn", { d: e.date }) : "");
   $("del").hidden = e.src !== "imp";
+  document.title = loc(e, "title") + " · " + ui("title");
+  const u0 = new URL(location.href); u0.searchParams.set("lang", LANG); history.replaceState(null, "", u0);
+  if (keep) return;   // language switch only: the example is told by postMessage
   if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
   view.style.height = "80vh";
   if (e.src === "imp") { blobUrl = URL.createObjectURL(new Blob([e.html], { type: "text/html" })); view.src = blobUrl; }
-  else view.src = e.file;
-  document.title = e.title + " · 工程实例";
+  else view.src = withLang(e.file);
   try { localStorage.labLast = e.id; } catch (x) {}
   const u = new URL(location.href); u.searchParams.set("e", e.id); history.replaceState(null, "", u);
 }
 $("ex").onchange = () => { const e = all().find((x) => x.id === $("ex").value); if (e) show(e); };
-$("pop").onclick = () => { const e = all().find((x) => x.id === $("ex").value); if (!e) return; if (e.src === "imp") window.open(URL.createObjectURL(new Blob([e.html], { type: "text/html" }))); else window.open(e.file); };
+$("pop").onclick = () => { const e = all().find((x) => x.id === $("ex").value); if (!e) return; if (e.src === "imp") window.open(URL.createObjectURL(new Blob([e.html], { type: "text/html" }))); else window.open(withLang(e.file)); };
 $("imp").onclick = () => $("file").click();
 $("file").onchange = async (ev) => {
   const errs = []; let last = null;
   for (const f of ev.target.files) {
     try {
       const html = await f.text();
-      if (!/<html|<svg|<body/i.test(html)) throw Error("不是 HTML 页面");
+      if (!/<html|<svg|<body/i.test(html)) throw Error(ui("notHtml"));
       const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
       const title = (t && t.trim()) || f.name.replace(/\.html?$/i, "");
       const id = "imp-" + f.name.replace(/\.html?$/i, "").replace(/[^\w一-龥-]+/g, "-");
@@ -105,7 +147,7 @@ $("file").onchange = async (ev) => {
 };
 $("del").onclick = async () => {
   const id = $("ex").value; const e = IMP.find((x) => x.id === id); if (!e) return;
-  if (!confirm("从这台设备删除导入的“" + e.title + "”？")) return;
+  if (!confirm(ui("confirmDel", { t: e.title }))) return;
   await tx("readwrite", (s) => s.delete(id)); await loadImports(); fill();
 };
 Promise.all([fetch("examples.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => []), loadImports()]).then(([d]) => { BASE = d; fill(); });
