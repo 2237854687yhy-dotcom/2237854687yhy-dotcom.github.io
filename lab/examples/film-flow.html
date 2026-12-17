@@ -71,6 +71,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <button id="run" class="on"></button>
 <button id="restart" data-t="restart"></button>
 <button id="stepb" data-t="stepB" disabled></button>
+<button id="pin" data-t="pin"></button>
+<button id="unpin" data-t="unpin" disabled></button>
 <span class="seg" id="scheme"><button data-v="cn" class="on">Crank–Nicolson</button><button data-v="ex" data-t="explicit"></button></span>
 <span class="seg" id="mode"><button data-v="h" class="on" data-t="modeH"></button><button data-v="q" data-t="modeQ"></button></span>
 <select id="preset"></select>
@@ -155,6 +157,7 @@ const TX={
  pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
  aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
  stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
+ pin:['固定为对比曲线','Als Vergleich merken','Keep for comparison'],unpin:['清除对比','Vergleich löschen','Clear comparison'],
  moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
 };
@@ -231,7 +234,7 @@ function reset(){
   dtEff=S.scheme==='ex'?Math.min(P.dtau,0.5*dy*dy*0.999):P.dtau;
   rr=dtEff/(dy*dy);
   a=new Float64Array(N+1);b=new Float64Array(N+1);c=new Float64Array(N+1);d=new Float64Array(N+1);
-  record();labels();dirty=true;
+  record();labels();dirty=true;if(typeof save==='function')save();
 }
 function step(){
   const N=P.N,r=rr,dt=dtEff;
@@ -328,26 +331,30 @@ function drawSchema(dtReal){
 }
 
 // Profile chart (physical units)
-const pr=$('prof');
+const pr=$('prof'),PINS=[],PCOL=['#6a51a3','#2a9d8f','#d08c1a','#5a6b7a'];
 function drawProf(){
   const W=pr.clientWidth,Hh=pr.clientHeight;pr.setAttribute('viewBox',`0 0 ${W} ${Hh}`);pr.innerHTML='';
-  const m={l:58,r:16,t:14,b:44},w=W-m.l-m.r,h=Hh-m.t-m.b;
-  const scale=P.G*P.h*P.h/P.nu, umax=nice(P.us*1.05), ymm=P.h*1e3;
-  const X=u=>m.l+u/umax*w, Y=e=>m.t+h-e*h;
+  const m={l:58,r:16,t:14,b:44},w=W-m.l-m.r,hp=Hh-m.t-m.b;
+  // common physical axes for the current run and the kept comparison curves
+  const Ymax=Math.max(P.h,...PINS.map(q=>q.h)), umax=nice(Math.max(P.us,...PINS.map(q=>q.us))*1.05);
+  const scale=P.G*P.h*P.h/P.nu, X=u=>m.l+u/umax*w, Yp=y=>m.t+hp-y/Ymax*hp, Y=e=>Yp(e*P.h);
   const g=el('g',{style:'color:var(--ink)'},pr);
-  el('rect',{x:m.l,y:Y(1),width:w,height:h,fill:'var(--film)',opacity:.35},g);
-  for(let k=0;k<=5;k++){const u=umax*k/5;el('line',{x1:X(u),x2:X(u),y1:m.t,y2:m.t+h,stroke:'var(--line)'},g);txt(g,X(u),m.t+h+17,sig(u,3),{'text-anchor':'middle','font-size':12})}
-  for(let k=0;k<=4;k++){const e=k/4;el('line',{x1:m.l,x2:m.l+w,y1:Y(e),y2:Y(e),stroke:'var(--line)'},g);txt(g,m.l-6,Y(e)+4,sig(e*ymm,3),{'text-anchor':'end','font-size':12})}
+  el('rect',{x:m.l,y:Y(1),width:w,height:Yp(0)-Y(1),fill:'var(--film)',opacity:.35},g);
+  for(let k=0;k<=5;k++){const u=umax*k/5;el('line',{x1:X(u),x2:X(u),y1:m.t,y2:m.t+hp,stroke:'var(--line)'},g);txt(g,X(u),m.t+hp+17,sig(u,3),{'text-anchor':'middle','font-size':12})}
+  const ys=nice(Ymax/4.5);for(let k=0;k*ys<=Ymax*1.0001;k++){const y=k*ys;el('line',{x1:m.l,x2:m.l+w,y1:Yp(y),y2:Yp(y),stroke:'var(--line)'},g);txt(g,m.l-6,Yp(y)+4,sig(y*1e3,3),{'text-anchor':'end','font-size':12})}
   txt(g,m.l+w/2,Hh-6,'u / (m/s)',{'text-anchor':'middle'});
-  txt(g,14,m.t+h/2,'y / mm',{'text-anchor':'middle',transform:`rotate(-90 14 ${m.t+h/2})`});
-  el('line',{x1:m.l,x2:m.l,y1:m.t,y2:m.t+h,stroke:'currentColor','stroke-width':2.5},g);
+  txt(g,14,m.t+hp/2,'y / mm',{'text-anchor':'middle',transform:`rotate(-90 14 ${m.t+hp/2})`});
+  el('line',{x1:m.l,x2:m.l,y1:m.t,y2:m.t+hp,stroke:'currentColor','stroke-width':2.5},g);
+  PINS.forEach((q,i)=>{const a=[];for(let k=0;k<=40;k++){const e=k/40;a.push([X(q.us*(2*e-e*e)),Yp(e*q.h)])}
+    el('polyline',{points:a.join(' '),fill:'none',stroke:PCOL[i],'stroke-width':2,opacity:.85},g);
+    txt(g,X(q.us)+4,Yp(q.h)+(Yp(q.h)<m.t+12?12:-4),q.label,{'font-size':11,fill:PCOL[i],'text-anchor':X(q.us)>m.l+w*0.6?'end':'start'})});
   const pts=f=>{const a=[];for(let k=0;k<=60;k++){const e=k/60;a.push([X(f(e)*scale),Y(e)])}return a.join(' ')};
   el('polyline',{points:pts(UN),fill:'none',stroke:'currentColor','stroke-dasharray':'7 5','stroke-width':1.3},g);
   el('polyline',{points:pts(e=>Uex(e,tau)),fill:'none',stroke:'var(--mute)','stroke-dasharray':'1.5 3','stroke-width':2},g);
   const N=P.N,np=[];for(let i=0;i<=N;i++)np.push([X(U[i]*scale),Y(i/N)]);
   el('polyline',{points:np.join(' '),fill:'none',stroke:'var(--red)','stroke-width':1.6},g);
   if(N<=40)for(const p of np)el('circle',{cx:p[0],cy:p[1],r:2.6,fill:'var(--red)'},g);
-  txt(g,X(P.us)-4,Y(1)-4,'u_s',{'text-anchor':'end','font-size':12,fill:'var(--mute)'});
+  if(X(P.us)-m.l>30)txt(g,X(P.us)-4,Y(1)-4,'u_s',{'text-anchor':'end','font-size':12,fill:'var(--mute)'});
 }
 
 // Convergence chart
@@ -430,6 +437,14 @@ sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
 const endDrag=()=>{drag=null;sch.style.cursor=hover?'grab':''};sch.addEventListener('pointerup',endDrag);sch.addEventListener('pointercancel',endDrag);
 $('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run);$('stepb').disabled=S.run};
 $('restart').onclick=reset;
+$('pin').onclick=()=>{PINS.push({h:P.h,us:P.us,label:$('fluidName').textContent+' · h = '+unit(P.h,'m')+' · β = '+Math.round(P.beta*180/Math.PI)+'°'});if(PINS.length>4)PINS.shift();$('unpin').disabled=false;dirty=true};
+$('unpin').onclick=()=>{PINS.length=0;$('unpin').disabled=true;dirty=true};
+// remember the settings in this browser
+const KEEP=['h','q','b','g','r','m','n','dt','sp'];
+function save(){try{localStorage.filmState=JSON.stringify({v:Object.fromEntries(KEEP.map(i=>[i,$(i).value])),mode:S.mode,scheme:S.scheme,fluid:S.fluid})}catch(e){}}
+try{const o=JSON.parse(localStorage.filmState||'null');if(o){KEEP.forEach(i=>{if(o.v&&o.v[i]!=null)$(i).value=o.v[i]});
+  if(o.mode==='h'||o.mode==='q')S.mode=o.mode;if(o.scheme==='cn'||o.scheme==='ex')S.scheme=o.scheme;S.fluid=FL[o.fluid]?o.fluid:'';
+  for(const[id,key]of[['mode','mode'],['scheme','scheme']])$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===S[key]));spLabel()}}catch(e){}
 $('preset').onchange=e=>{const k=e.target.value;if(!FL[k])return;$('r').value=FL[k][0];$('m').value=Math.round(imapM(FL[k][1]));S.fluid=k;e.target.value='';reset()};
 window.__sim={get P(){return P},get U(){return U},get tau(){return tau},get hist(){return hist},Uex,reset,step,S};
 paintText();reset();requestAnimationFrame(frame);
