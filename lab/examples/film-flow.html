@@ -30,6 +30,7 @@ svg{display:block;width:100%;font-family:inherit}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0}
 button,select{font:inherit;font-size:16px;min-height:44px;padding:6px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:3px;cursor:pointer}
 button.on{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .seg{display:inline-flex}.seg button{border-radius:0}.seg button+button{border-left:0}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 28px}
@@ -69,6 +70,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="bar">
 <button id="run" class="on"></button>
 <button id="restart" data-t="restart"></button>
+<button id="stepb" data-t="stepB" disabled></button>
 <span class="seg" id="scheme"><button data-v="cn" class="on">Crank–Nicolson</button><button data-v="ex" data-t="explicit"></button></span>
 <span class="seg" id="mode"><button data-v="h" class="on" data-t="modeH"></button><button data-v="q" data-t="modeQ"></button></span>
 <select id="preset"></select>
@@ -85,6 +87,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <label><span data-t="sM"></span> <b id="vm"></b><input id="m" type="range" min="0" max="1000" value="250"></label>
 <label><span data-t="sN"></span> <b id="vn"></b><input id="n" type="range" min="4" max="80" value="20"></label>
 <label><span data-t="sDt"></span> <b id="vdt"></b><input id="dt" type="range" min="0" max="1000" value="500"></label>
+<label><span data-t="sSp"></span> <b id="vsp"></b><input id="sp" type="range" min="0" max="1000" value="500"></label>
 </div>
 
 <h2 data-t="hKz"></h2>
@@ -151,6 +154,7 @@ const TX={
  e8ex:['离散：显式 FTCS，r ≤ 1/2 时稳定','Diskretisierung: explizit (FTCS), stabil für r ≤ 1/2','Discretisation: explicit (FTCS), stable for r ≤ 1/2'],
  pick:['选择流体 …','Fluid wählen …','Choose fluid …'],custom:['自定义流体','eigenes Fluid','custom fluid'],
  aSchema:['倾斜壁面上的液膜示意图','Schema der geneigten Wand mit Film','Schematic of the inclined wall with film'],
+ stepB:['单步','Einzelschritt','Single step'],sSp:['播放速度','Abspielgeschwindigkeit','Playback speed'],
  moon:['月球','Mond','Moon'],earth:['地球','Erde','Earth'],jup:['木星','Jupiter','Jupiter'],
  aProf:['速度剖面','Geschwindigkeitsprofil','Velocity profile'],aConv:['误差随时间变化','Fehler über der Zeit','Error over time']
 };
@@ -227,7 +231,7 @@ function reset(){
   dtEff=S.scheme==='ex'?Math.min(P.dtau,0.5*dy*dy*0.999):P.dtau;
   rr=dtEff/(dy*dy);
   a=new Float64Array(N+1);b=new Float64Array(N+1);c=new Float64Array(N+1);d=new Float64Array(N+1);
-  record();labels();
+  record();labels();dirty=true;
 }
 function step(){
   const N=P.N,r=rr,dt=dtEff;
@@ -390,19 +394,23 @@ function labels(){
 }
 
 // --- loop ---
-const speed=0.3; // τ per real second
-let last=performance.now(),lastTxt=-1,goal=0;
+const mapSp=lg(0.03,3); // playback speed in τ per real second, log slider (middle = 0.3)
+let speed=mapSp(+$('sp').value),last=performance.now(),lastTxt=-1,goal=0,dirty=true,lastW=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(S.run&&tau<10){goal=Math.max(goal,tau)+speed*dt;let k=0;while(tau+dtEff<=goal+1e-12&&k++<20000)step();record()} // goal accumulates sub-step time
+  if(S.run&&tau<10){goal=Math.max(goal,tau)+speed*dt;let k=0;while(tau+dtEff<=goal+1e-12&&k++<20000)step();if(k){record();dirty=true}} // goal accumulates sub-step time
   const e=hist[hist.length-1];
-  if(now-lastTxt>400||!S.run||tau>=10){lastTxt=now; // text at ~2.5 Hz so it can be read
+  if(now-lastTxt>400||dirty&&!S.run){lastTxt=now; // text at ~2.5 Hz so it can be read
     $('time').textContent=`t = ${sig(tau*P.tnu,2)} s  (τ = ${tau.toFixed(1)})  ·  ${t('time')} ${sig(e[1],1)}`}
-  drawSchema(S.run?dt:0);drawProf();drawConv();
+  drawSchema(S.run?dt:0);
+  if(pr.clientWidth!==lastW){lastW=pr.clientWidth;dirty=true}
+  if(dirty){drawProf();drawConv();dirty=false} // charts only when the solution, size or theme input changed
   requestAnimationFrame(frame);
 }
 // --- events ---
-document.querySelectorAll('.ctl input').forEach(i=>i.addEventListener('input',e=>{if(e.target.id==='r'||e.target.id==='m')S.fluid='';reset()}));
+document.querySelectorAll('.ctl input').forEach(i=>i.addEventListener('input',e=>{if(e.target.id==='sp'){spLabel();return}if(e.target.id==='r'||e.target.id==='m')S.fluid='';reset()}));
+function spLabel(){speed=mapSp(+$('sp').value);$('vsp').textContent=sig(speed,2)+' τ/s'}spLabel();
+$('stepb').onclick=()=>{if(S.run||tau>=10)return;step();record();goal=tau;dirty=true};
 function seg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));reset()})}
 seg('scheme','scheme');seg('mode','mode');
 // --- direct manipulation on the schematic ---
@@ -418,7 +426,7 @@ sch.addEventListener('pointermove',ev=>{const p=svgPt(ev);
   else{$('g').value=Math.round(clamp((p[1]-HD.G0[1]-10)/5.2,0.1,25)*100)}
   reset()});
 const endDrag=()=>{drag=null;sch.style.cursor=hover?'grab':''};sch.addEventListener('pointerup',endDrag);sch.addEventListener('pointercancel',endDrag);
-$('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run)};
+$('run').onclick=()=>{S.run=!S.run;$('run').textContent=t(S.run?'pause':'go');$('run').classList.toggle('on',S.run);$('stepb').disabled=S.run};
 $('restart').onclick=reset;
 $('preset').onchange=e=>{const k=e.target.value;if(!FL[k])return;$('r').value=FL[k][0];$('m').value=Math.round(imapM(FL[k][1]));S.fluid=k;e.target.value='';reset()};
 window.__sim={get P(){return P},get U(){return U},get tau(){return tau},get hist(){return hist},Uex,reset,step,S};
