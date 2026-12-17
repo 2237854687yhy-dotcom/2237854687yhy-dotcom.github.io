@@ -223,7 +223,7 @@ let U,tau,hist,dtEff,rr,a,b,c,d;
 function reset(){
   params();fluidColour();
   const N=P.N, dy=1/N;
-  U=new Float64Array(N+1);tau=0;hist=[];
+  U=new Float64Array(N+1);tau=0;goal=0;hist=[];
   dtEff=S.scheme==='ex'?Math.min(P.dtau,0.5*dy*dy*0.999):P.dtau;
   rr=dtEff/(dy*dy);
   a=new Float64Array(N+1);b=new Float64Array(N+1);c=new Float64Array(N+1);d=new Float64Array(N+1);
@@ -391,10 +391,10 @@ function labels(){
 
 // --- loop ---
 const speed=0.3; // τ per real second
-let last=performance.now(),lastTxt=-1;
+let last=performance.now(),lastTxt=-1,goal=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(S.run&&tau<10){const target=tau+speed*dt;while(tau+dtEff<=target+1e-12)step();record()}
+  if(S.run&&tau<10){goal=Math.max(goal,tau)+speed*dt;let k=0;while(tau+dtEff<=goal+1e-12&&k++<20000)step();record()} // goal accumulates sub-step time
   const e=hist[hist.length-1];
   if(now-lastTxt>400||!S.run||tau>=10){lastTxt=now; // text at ~2.5 Hz so it can be read
     $('time').textContent=`t = ${sig(tau*P.tnu,2)} s  (τ = ${tau.toFixed(1)})  ·  ${t('time')} ${sig(e[1],1)}`}
